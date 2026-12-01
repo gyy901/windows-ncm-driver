@@ -34,7 +34,7 @@ $hostInf = Join-Path $source 'host/UsbNcmSample.inf'
 $text = [System.IO.File]::ReadAllText($hostInf).Replace('CatalogFile=UsbNcmFnSample.cat', 'CatalogFile=UsbNcmSample.cat')
 [System.IO.File]::WriteAllText($hostInf, $text, [System.Text.Encoding]::Unicode)
 $hostProject = Join-Path $source 'projects/host/host.vcxproj'
-$text = [System.IO.File]::ReadAllText($hostProject).Replace('</Project>', '<ItemDefinitionGroup><DriverSign><FileDigestAlgorithm>SHA256</FileDigestAlgorithm></DriverSign></ItemDefinitionGroup></Project>')
+$text = [regex]::Replace([System.IO.File]::ReadAllText($hostProject), '</Project>\s*$', '<ItemDefinitionGroup><DriverSign><FileDigestAlgorithm>SHA256</FileDigestAlgorithm></DriverSign></ItemDefinitionGroup></Project>')
 [System.IO.File]::WriteAllText($hostProject, $text, [System.Text.Encoding]::UTF8)
 
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
