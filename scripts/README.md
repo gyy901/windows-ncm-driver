@@ -2,7 +2,12 @@
 
 本目录包含 GitHub Actions 使用的可复用脚本：
 
-- `package_windows_artifacts.ps1`：在 Windows runner 上收集 BEEONE 探测器、NCM `.sys/.inf/.cat` 和可选符号文件，生成压缩包及 SHA-256 manifest。
-- `publish_oss.py`：使用阿里云 OSS Python SDK 上传版本化对象和 `latest` 对象，设置公开读 ACL，并完整下载校验公开链接。
+- `build_ncm.ps1`：安装 19041 WDK，检出固定的 Microsoft NCM release_2004 与 DMF，以 KMDF 1.31、NetAdapterCx 2.0 构建 x64 Release Host，保存实际求值的框架属性和日志；只修正临时源码的 Host catalog 名。MSBuild 集成和校验工具使用预装 26100，头文件与库使用 19041。
+- `package_windows_artifacts.ps1`：收集完整 SYS/StampInf 后 INF/CAT 驱动包、公开测试证书、许可证、PDB 和探测器，生成 ZIP 与 SHA-256 manifest；缺少任一驱动或有效 INF、CAT、证书则失败。
+- `DRIVER-PACKAGE-README.txt`：随 ZIP 分发的说明，标明测试签名、示例设备 ID 和硬件验收边界。
+- `publish_oss.py`：用固定 `oss2==2.19.1` 上传 OSS，以 `<commit>/<run>-<attempt>/` 保留版本；匿名下载校验版本与 latest ZIP，并核对两套公开 manifest。
+- `verify_public_release.py`：完全不使用云凭证，从公开 manifest 重新下载两套包，逐文件核对哈希/大小，检查完整 Host 包、已处理 INF、x64 PE、驱动签名表、许可证及公开证书。支持 `--manifest-url` 和 `--expected-commit`，在 CI 与本机均可复验。
 
-脚本默认面向 Windows 10 version 2004，使用 WDK/SDK `10.0.26100.0` 编译，并以 `10.0.19041.0` 作为最低目标版本。OSS region 由环境变量提供，目前项目 workflow 固定使用杭州 `cn-hangzhou`。
+目标 Windows 10 version 2004 x64，固定 WDK/SDK `10.0.19041.0`。OSS 环境变量为 `ALIBABA_CLOUD_ACCESS_KEY_ID`、`ALIBABA_CLOUD_ACCESS_KEY_SECRET`、`ALIBABA_CLOUD_OSS_BUCKET`、`ALIBABA_CLOUD_OSS_REGION=cn-shanghai`，由 Secrets 注入。只设置发布对象的公开读，不修改桶 ACL。
+
+发布完整性测试：`python -m unittest discover -s tests -p 'test_*.py' -v`。运行顺序、端到端验证及硬件测试见 [测试规范](../docs/testing/README.md)。

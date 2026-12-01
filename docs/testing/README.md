@@ -24,14 +24,35 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## GitHub Actions 编译与 OSS 端到端验证
 
-工作流文件为 `.github/workflows/windows-10-2004-ncm.yml`，支持 `push` 到 `main` 和手动 `workflow_dispatch`。它使用 `windows-2022` runner，使用 WDK/SDK `10.0.26100.0` 编译，并将 `WindowsTargetPlatformMinVersion` 和 CMake `CMAKE_SYSTEM_VERSION` 固定为 `10.0.19041.0`，同时检查 WDK、构建 Microsoft NCM 参考 solution，再打包 BEEONE 探测器和 NCM 驱动产物。
+工作流文件为 `.github/workflows/windows-10-2004-ncm.yml`，支持代码 `push` 到 `main` 和手动 `workflow_dispatch`，纯 Markdown 变更不触发。使用 `windows-2022` runner、SDK/WDK `10.0.19041.0` 头文件与库，VS2022 预装的 26100 MSBuild 集成规则；显式限定 KMDF 1.31、NetAdapterCx 2.0。源码为 release_2004 固定提交及其 DMF，下载至 `build/ncm-source/`，原有 21H2 离线参考不参与。
 
 发布前需要在 GitHub 仓库 Secrets 配置：
 
 - `ALIBABA_CLOUD_ACCESS_KEY_ID`
 - `ALIBABA_CLOUD_ACCESS_KEY_SECRET`
 - `ALIBABA_CLOUD_OSS_BUCKET`
-- `ALIBABA_CLOUD_OSS_REGION`，值为 `cn-hangzhou`
+- `ALIBABA_CLOUD_OSS_REGION`，值为 `cn-shanghai`
 
-成功后，workflow 会把版本化压缩包和 `latest` 压缩包上传到杭州 OSS，设置公开读 ACL，并完整下载 `latest` URL 校验 HTTP 200 和 SHA-256。Job Summary 会输出公开下载链接和 manifest 链接。
+成功后，workflow 上传版本和 `latest` ZIP，设置对象公开读；完整匿名下载两套 ZIP 校验 SHA-256，核对两套 manifest。版本路径包含提交、run ID 和 attempt，不覆盖同一提交的历史构建。Job Summary 输出链接，GitHub artifact 保存构建包和诊断日志。
+
+### 验收步骤
+
+1. 在 Actions 选择 **Build and publish Windows 10 2004 NCM → Run workflow → main**，记录 run ID、事件、提交与最终结论。
+2. 检查 Windows 探测器编译、CTest、Python 完整性测试均成功，NCM 日志包含 19041 内核头文件、KMDF 1.31、NetAdapterCx 2.0。
+3. 解压检查 `ncm-reference/UsbNcmSample/` 含同名 SYS、INF、CAT；INF 的 ARCH/KMDF 占位符已替换，DriverVer 非空，CatalogFile 正确，KMDF 为 1.31。Function 示例不在本轮发布范围。
+4. 验证 Host SYS/CAT 的测试签名和公开证书一致；检查 ZIP 无私钥或凭证，包含 NCM/DMF 许可证、探测器、README、来源 manifest。
+5. 使用不携带 Authorization、签名查询参数或 Cookie 的 HTTPS 请求读取 latest/版本 ZIP 和 manifest，要求 HTTP 200、大小和哈希一致；逐项验证内部 manifest 的文件大小与 SHA-256，无缺项或额外文件。
+6. 将结果写入本目录的本轮测试记录，失败写入 `docs/problems/`，修正后重新运行直至成功。
+
+### 自动化发布完整性测试
+
+```sh
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+使用本地 HTTP 服务测试正确下载与哈希不匹配，逐字段验证 manifest 篡改在任何上传前失败。
+
+### 验收边界
+
+本轮编译部署测试不包含真实 Win10 2004 安装/加载、BeeOne 硬件匹配及网络通信。产物使用上游示例硬件 ID、测试签名；正式签名、免驱体验与硬件适配仍待后续任务。随包 README 必须同步说明这些状态。
 

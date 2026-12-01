@@ -5,9 +5,9 @@
 ## 当前能力
 
 - `src/beeone-detector/`：使用 Windows SetupAPI 和 Config Manager 枚举设备、读取 PnP 属性，并沿父节点链确认 USB/USB Hub 连接。
-- `docs/references/NCM-Driver-for-Windows/`：Microsoft NCM Driver for Windows 的离线参考代码，不参与本项目构建。
-- `tests/`：不依赖 Windows SDK 的文本匹配单元测试。
-- GitHub Actions Windows runner 构建和阿里云 OSS 上传：已加入 workflow，等待首次端到端运行验证。
+- `docs/references/NCM-Driver-for-Windows/`：Microsoft NCM release_21H2 离线参考，不作为 2004 构建输入。
+- `tests/`：跨平台文本匹配测试和发布完整性检查。
+- GitHub Actions：下载固定的 Microsoft NCM release_2004 与 DMF，使用 WDK 19041 头文件/库构建 x64 Release，打包 PC 所需的 Host 测试驱动、BEEONE 探测器，并发布阿里云 OSS。
 
 当前 macOS 工作环境已通过平台无关的 CTest；Windows 原生目标需要在安装 Windows SDK 的 Windows 环境中构建，真实 BEEONE 插拔验证尚未执行。
 
@@ -42,4 +42,8 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## 构建与发布方向
 
-本机为 macOS，Windows 驱动工具链通过 GitHub Actions 的 Windows runner 执行。workflow 使用 WDK/SDK `10.0.26100.0` 编译，并将 Windows 10 version 2004 的最低目标固定为 `10.0.19041.0`，构建完成后上传到阿里云 OSS 杭州地域并验证公开下载；Secrets 配置和验收步骤见 [`docs/testing/README.md`](docs/testing/README.md)。
+本机为 macOS，Windows 驱动通过 GitHub Actions 的 `windows-2022` runner 编译；目标是 Windows 10 version 2004 x64，固定 WDK/SDK `10.0.19041.0`、KMDF 1.31、NetAdapterCx 2.0。源码来自 `release_2004` 固定提交，原离线参考保持独立。
+
+在 GitHub 仓库的 **Actions → Build and publish Windows 10 2004 NCM → Run workflow** 手动触发。主分支代码推送也会触发，纯 Markdown 修改不触发。成功后 Job Summary 输出 OSS 的 latest、版本包和 manifest 公开下载链接，并且已经由工作流匿名下载校验。
+
+压缩包包含完整 Host 驱动目录（SYS/已处理 INF/CAT）、公开测试证书、许可证、探测器和文件哈希。产物为测试签名参考驱动，尚未针对 BeeOne 硬件 ID 适配；真实 Windows 10 2004 加载和联网仍需硬件验收。Windows USB Function 示例不用于 PC 接入 BeeOne，暂不构建发布。Secrets 配置和验收步骤见 [`docs/testing/README.md`](docs/testing/README.md)。

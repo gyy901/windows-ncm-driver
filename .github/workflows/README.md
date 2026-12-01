@@ -2,10 +2,12 @@
 
 `windows-10-2004-ncm.yml` 在 `windows-2022` runner 上执行：
 
-1. 检查 WDK/SDK 编译工具链 `10.0.26100.0`、Windows 10 2004 最低目标 `10.0.19041.0`、MSBuild 和 WDK。
-2. 构建并测试本项目 BEEONE 探测器。
-3. 构建 Microsoft NCM 参考 solution 的 Host/Function 驱动。
+1. 使用 SDK `10.0.19041.0` 构建并测试 BEEONE 探测器，运行 Python 发布完整性测试。
+2. 安装 WDK 19041，检出固定的 Microsoft NCM release_2004 和 DMF。
+3. 使用 KMDF 1.31、NetAdapterCx 2.0 构建 PC 所需的 Host 测试签名参考驱动；MSBuild 集成和校验工具来自预装 26100，头文件/库固定 19041。Function 示例暂不构建。
 4. 打包 GitHub Actions artifact。
-5. 使用 GitHub Actions Secrets 中的阿里云凭证上传 OSS，并验证公开 HTTPS 下载。
+5. 使用 Secrets 上传 OSS 版本包与 latest，匿名下载两套 ZIP 校验哈希，并核对公开 manifest。Job Summary 输出链接，始终上传诊断 artifact。
 
-runner 的宿主系统是 Windows Server 2022；WDK/SDK `10.0.26100.0` 是编译工具链，`10.0.19041.0` 是驱动最低目标版本，不代表 runner 宿主版本。
+手动 Run workflow 或代码推送 main 可触发；纯 Markdown 修改不触发。并发组串行执行，不取消正在进行的发布。
+
+runner 宿主为 Windows Server 2022，目标为 Windows 10 2004。测试签名参考驱动仍需实际硬件适配、安装与加载验收。Secrets 及验收见 [测试规范](../../docs/testing/README.md)。

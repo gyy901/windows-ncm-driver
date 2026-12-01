@@ -88,8 +88,8 @@ def main() -> int:
     region = required_env("ALIBABA_CLOUD_OSS_REGION")
     access_key_id = required_env("ALIBABA_CLOUD_ACCESS_KEY_ID")
     access_key_secret = required_env("ALIBABA_CLOUD_ACCESS_KEY_SECRET")
-    if region != "cn-hangzhou":
-        raise RuntimeError(f"this release workflow is fixed to cn-hangzhou, got {region}")
+    if not re.fullmatch(r"[a-z]{2}-[a-z0-9-]+", region):
+        raise RuntimeError("invalid OSS region identifier")
 
     try:
         import oss2

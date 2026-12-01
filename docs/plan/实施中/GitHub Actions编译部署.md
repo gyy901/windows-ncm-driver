@@ -10,7 +10,7 @@
 
 1. 对比沿用 release_21H2 与微软 release_2004：采用后者的固定提交 `40118f55a0843221f04c8036df8b97fa3512a007`，DMF 固定 `38829d0d112d390835f556997d1cc526e0294364`，下载到 build，不覆盖离线参考。
 2. 对比新 WDK 加最低版本与 WDK 19041：优先安装后者，显式限制 KMDF 1.31、NetAdapterCx 2.0，避免新系统接口。
-3. 完整打包 Host/Function 的 SYS、StampInf 后 INF、CAT、公开测试证书、许可证和探测器；检查外部命令退出码、保存失败日志。
+3. 完整打包 PC 所需 Host 的 SYS、StampInf 后 INF、CAT、公开测试证书、许可证和探测器；检查外部命令退出码、保存失败日志。Function 范围调整见专项决策。
 4. 使用现有 Secrets 发布 OSS；匿名下载 latest、版本化包、manifest，核对字节数和 SHA-256，实际触发 workflow_dispatch 到终态。
 5. 更新架构、各层 README、测试记录和实施报告，提交并推送。
 
@@ -18,13 +18,19 @@
 
 沿用 Windows runner + OSS 路线，改用对应 2004 的锁定源码及框架。遵循 NCM 和 DMF 的 MIT 许可证并随包保留。产物是测试用参考驱动；本轮验收覆盖触发、编译、打包、发布、公开下载，真实 Windows 10 2004 加载和 BeeOne 硬件适配另行验收。
 
+专项决策补充：VS2022 的 MSBuild 集成/工具来自 26100，头文件和库来自 19041；使用真实属性限制框架，保存求值 JSON。只构建 Host；损坏的 DPVerifierTask 改由 InfVerif CLI 执行，SHA256 签名及 catalog 成员关系必须核验。现有桶位于上海，OSS region 改为 cn-shanghai，不再固定杭州。
+
 ### 参考链接
 
 - https://github.com/microsoft/NCM-Driver-for-Windows/tree/release_2004
 - https://learn.microsoft.com/windows-hardware/drivers/legacy-wdk-downloads
 - https://learn.microsoft.com/windows-hardware/drivers/netcx/netadaptercx-version-overview
 
-## 需求拆解
+## 历史方案（已由上述续作与专项决策替代）
+
+以下保留上一轮方案用于追溯，不代表当前代码配置。
+
+### 原需求拆解
 
 1. 添加 GitHub Actions workflow，在 Windows runner 上构建当前项目的 BEEONE 探测器和 Microsoft NCM 参考 solution。
 2. 使用 runner 预装的 WDK/SDK `10.0.26100.0` 作为编译工具链，并把 `10.0.19041.0` 作为 Windows 10 2004 的最低目标版本。

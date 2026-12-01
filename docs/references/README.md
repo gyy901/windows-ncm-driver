@@ -23,3 +23,15 @@
 ### 更新方式
 
 更新时重新执行带 `--depth 1 --recurse-submodules --shallow-submodules` 的浅克隆流程，记录新的主仓库提交和 DMF 提交，并同步更新本 README、`docs/architecture.md` 和实施报告。
+
+## Windows 10 2004 构建参考
+
+CI 单独检出 [release_2004](https://github.com/microsoft/NCM-Driver-for-Windows/tree/release_2004) 提交 `40118f55a0843221f04c8036df8b97fa3512a007` 与 DMF `38829d0d112d390835f556997d1cc526e0294364` 至 build，不覆盖上面的离线快照。
+
+以下官方文档原始 Markdown 于 2026-12-01 下载保存，供工具链和框架目标核对：
+
+- [wdk-known-issues.md](wdk-known-issues.md)：[Microsoft 原文](https://learn.microsoft.com/windows-hardware/drivers/wdk-known-issues)。
+- [netadaptercx-version-overview.md](netadaptercx-version-overview.md)：[Microsoft 原文](https://learn.microsoft.com/windows-hardware/drivers/netcx/netadaptercx-version-overview)。
+- [legacy-wdk-downloads.md](legacy-wdk-downloads.md)：[Microsoft 原文](https://learn.microsoft.com/windows-hardware/drivers/legacy-wdk-downloads)。19041 属旧版工具链，本项目用于参考驱动测试构建。
+
+上述文件来源为 MicrosoftDocs/windows-driver-docs 的 staging 分支；在线文档可能更新，运行版本以 CI 日志和发布 manifest 为准。

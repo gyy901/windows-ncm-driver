@@ -10,9 +10,9 @@
 
 - 产品目标已明确：Windows 10、USB 连接的 BeeOne 和免驱使用体验。
 - 已完成 `src/beeone-detector/` 第一版，实现 CMake 配置、设备属性探测、USB 父节点遍历、目录说明和文本匹配测试。
-- 当前 macOS 环境已通过平台无关 CTest；Windows SDK 原生构建和真实 BEEONE 插拔验证仍待在 Windows 机器上执行。
+- macOS 和 GitHub Windows runner 已通过平台无关 CTest；Windows runner 已编译 BEEONE 探测器，真实 BEEONE 插拔仍待硬件验证。
 - Microsoft NCM 参考代码及其 DMF 子模块已以浅层快照纳入 `docs/references/`。
-- NCM 驱动主体、GitHub Actions Windows 构建、签名、阿里云 OSS 上传和端到端测试尚未完成。
+- BeeOne 独立驱动主体与正式签名仍待实现。CI 正在执行 Microsoft release_2004 Host 参考驱动构建、测试签名、打包、OSS 发布与匿名下载验收；Function 示例暂不构建。
 
 ## 三、技术栈与运行环境
 
@@ -26,7 +26,7 @@
 - GitHub Actions Windows runner，用于远程编译、测试和后续签名流程。
 - 阿里云 OSS，用于保存构建产物和测试分发文件。
 
-GitHub Actions 和 OSS 是 `docs/design.md` 中确定的构建发布方向，workflow 位于 `.github/workflows/windows-10-2004-ncm.yml`，使用 WDK/SDK `10.0.26100.0` 编译，并将最低目标固定为 `10.0.19041.0`，OSS region 固定为杭州 `cn-hangzhou`。
+workflow 位于 `.github/workflows/windows-10-2004-ncm.yml`，SDK/WDK 头文件与库固定 `10.0.19041.0`、KMDF 1.31、NetAdapterCx 2.0；MSBuild 集成和构建工具使用预装 26100 版本，OSS region 为上海 `cn-shanghai`。`scripts/build_ncm.ps1` 下载锁定的 release_2004/DMF 至 `build/ncm-source/`，只构建 PC 使用的 Host，不把 release_21H2 离线参考作为输入。
 
 ## 四、系统与发布链路
 
@@ -43,9 +43,9 @@ Windows NCM 驱动 ──NetAdapterCx / USB NCM / NTB
 Windows 网络栈
 
 GitHub Actions Windows runner
-      │  编译、测试、签名（规划中）
+      │  编译、测试、测试签名、完整驱动包
       ▼
-阿里云 OSS 构建产物（规划中）
+阿里云 OSS 版本产物与 latest → 匿名下载校验
 ```
 
 BEEONE 探测器是诊断和开发辅助工具，不是 NCM 驱动本体；它不安装驱动、不修改设备状态、不打开设备业务协议句柄。
@@ -135,3 +135,10 @@ BeeOne 需求与设备事实
 - 若后续需要复用上游实现，应先在 `docs/plan/` 记录许可证、代码边界、适配点和测试策略。
 - OSS 只保存构建产物，不作为源代码或驱动依赖的事实来源。
 - workflow 的 runner 是 Windows Server 2022；Windows 10 2004 通过 SDK/WDK 目标版本表达，不把 runner 宿主版本当作驱动目标版本。
+
+## 九、2004 参考驱动构建与分发
+
+- NCM：`40118f55a0843221f04c8036df8b97fa3512a007`；DMF：`38829d0d112d390835f556997d1cc526e0294364`，两者均为 MIT 许可，随产物分发许可证。
+- CI 在临时源码副本修正上游 Host INF 误用 Function catalog 名称的问题；包内只取编译输出中同目录的 SYS、StampInf 后 INF、CAT，附公开测试证书和来源 manifest。
+- OSS 凭证只由 Secrets 注入；只设置项目发布对象的公开读，不改桶 ACL。路径为 `windows-ncm-driver/releases/<commit>/<run>-<attempt>/`，另提供 `latest/`。使用工作流并发组串行发布，manifest 在 ZIP 下载校验后更新。
+- CI 成功仅证明构建和分发链路；测试签名、示例硬件 ID、BeeOne 适配和真实系统加载状态必须如实标注。

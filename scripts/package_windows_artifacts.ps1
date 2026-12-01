@@ -44,7 +44,7 @@ foreach ($name in @('UsbNcmSample')) {
     New-Item -ItemType Directory -Force -Path $package | Out-Null
     foreach ($extension in @('sys', 'inf', 'cat')) {
         $file = Join-Path $candidates[0].DirectoryName "$name.$extension"
-        Copy-Item $file $package
+        Copy-Item $file (Join-Path $package "$name.$extension")
         $driverFiles += Get-Item $file
     }
     $infText = [System.IO.File]::ReadAllText((Join-Path $package "$name.inf"))
@@ -61,9 +61,9 @@ $certificates = @(Get-ChildItem $referenceRoot -Recurse -File -Filter '*.cer')
 if ($certificates.Count -eq 0) { throw 'No public test signing certificate was generated' }
 $certDir = Join-Path $ncmDirectory 'certificates'
 New-Item -ItemType Directory -Force $certDir | Out-Null
-$certificates | Copy-Item -Destination $certDir
 $thumbprints = @($certificates | ForEach-Object {
     $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($_.FullName)
+    Copy-Item $_.FullName (Join-Path $certDir "$($certificate.Thumbprint).cer")
     $certificate.Thumbprint
 })
 foreach ($file in $driverFiles | Where-Object { $_.Extension -in @('.sys', '.cat') }) {
@@ -71,6 +71,30 @@ foreach ($file in $driverFiles | Where-Object { $_.Extension -in @('.sys', '.cat
     if (-not $signature.SignerCertificate -or $signature.SignerCertificate.Thumbprint -notin $thumbprints -or
         $signature.Status -eq 'HashMismatch') { throw "Missing or mismatched test signature: $($file.Name)" }
     Write-Host "Test signature: $($file.Name) $($signature.Status) $($signature.SignerCertificate.Thumbprint)"
+}
+# Trust public build certificates only for verification, then restore the store.
+$store = [System.Security.Cryptography.X509Certificates.X509Store]::new('Root', 'CurrentUser')
+$store.Open('ReadWrite')
+$temporaryRoots = @()
+try {
+    foreach ($file in Get-ChildItem $certDir -Filter '*.cer') {
+        $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($file.FullName)
+        if ($store.Certificates.Find('FindByThumbprint', $certificate.Thumbprint, $false).Count -eq 0) {
+            $store.Add($certificate)
+            $temporaryRoots += $certificate
+        }
+    }
+    $signTool = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/bin/10.0.26100.0/x64/signtool.exe'
+    foreach ($file in $driverFiles | Where-Object { $_.Extension -in @('.sys', '.cat') }) {
+        & $signTool verify /pa /v $file.FullName
+        if ($LASTEXITCODE -ne 0) { throw "Test signature verification failed: $($file.Name)" }
+    }
+    $package = Join-Path $ncmDirectory 'UsbNcmSample'
+    & $signTool verify /pa /c "$package/UsbNcmSample.cat" "$package/UsbNcmSample.sys"
+    if ($LASTEXITCODE -ne 0) { throw 'Driver does not match the signed catalog' }
+} finally {
+    foreach ($certificate in $temporaryRoots) { $store.Remove($certificate) }
+    $store.Close()
 }
 Copy-Item (Join-Path $referenceRoot 'LICENSE') (Join-Path $ncmDirectory 'LICENSE-NCM.txt')
 Copy-Item (Join-Path $referenceRoot 'dmf/LICENSE') (Join-Path $ncmDirectory 'LICENSE-DMF.txt')
