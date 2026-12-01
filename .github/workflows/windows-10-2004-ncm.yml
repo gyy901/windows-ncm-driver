@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 env:
-  WINDOWS_TOOLCHAIN_VERSION: 10.0.26100.0
+  WINDOWS_TOOLCHAIN_VERSION: 10.0.19041.0
   WINDOWS_TARGET_PLATFORM_MIN_VERSION: 10.0.19041.0
   BUILD_CONFIGURATION: Release
   BUILD_PLATFORM: x64
@@ -28,51 +28,22 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Locate MSBuild and validate Windows 10 2004 toolchain
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
-          $vsPath = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
-          if (-not $vsPath) { throw 'Visual Studio MSBuild installation was not found.' }
-          $msbuild = Join-Path $vsPath 'MSBuild\Current\Bin\MSBuild.exe'
-          if (-not (Test-Path $msbuild)) { throw "MSBuild was not found: $msbuild" }
-          "MSBUILD_EXE=$msbuild" >> $env:GITHUB_ENV
-
-          $sdkRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
-          $targetSdkLib = Join-Path $sdkRoot "Lib\$env:WINDOWS_TARGET_PLATFORM_MIN_VERSION"
-          if (-not (Test-Path $targetSdkLib)) { throw "Windows target SDK $env:WINDOWS_TARGET_PLATFORM_MIN_VERSION was not found at $targetSdkLib" }
-          $toolchainSdkLib = Join-Path $sdkRoot "Lib\$env:WINDOWS_TOOLCHAIN_VERSION"
-          if (-not (Test-Path $toolchainSdkLib)) { throw "Windows toolchain SDK $env:WINDOWS_TOOLCHAIN_VERSION was not found at $toolchainSdkLib" }
-          $wdkTargets = Get-ChildItem (Join-Path $sdkRoot 'build') -Recurse -Filter 'WindowsDriver.Common.targets' -ErrorAction SilentlyContinue
-          if (-not $wdkTargets) { throw 'Windows Driver Kit targets were not found on the runner.' }
-          Write-Host "MSBuild: $msbuild"
-          Write-Host "Windows target SDK/min version: $targetSdkLib"
-          Write-Host "Windows WDK toolchain SDK: $toolchainSdkLib"
-          Write-Host "WDK targets: $($wdkTargets[0].FullName)"
-          Write-Host "Runner OS: $([System.Environment]::OSVersion.VersionString)"
-
       - name: Configure and build BEEONE detector
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           cmake -S . -B build -A x64 -DCMAKE_SYSTEM_VERSION=$env:WINDOWS_TARGET_PLATFORM_MIN_VERSION -DBUILD_TESTING=ON
+          if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
           cmake --build build --config $env:BUILD_CONFIGURATION --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw 'CMake build failed' }
           ctest --test-dir build -C $env:BUILD_CONFIGURATION --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw 'CTest failed' }
 
       - name: Build Microsoft NCM reference drivers
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $solution = 'docs/references/NCM-Driver-for-Windows/usbncm.sln'
-          & $env:MSBUILD_EXE $solution /m /t:Build `
-            "/p:Configuration=$env:BUILD_CONFIGURATION" `
-            "/p:Platform=$env:BUILD_PLATFORM" `
-            "/p:WindowsTargetPlatformVersion=$env:WINDOWS_TOOLCHAIN_VERSION" `
-            "/p:LatestTargetPlatformVersion=$env:WINDOWS_TOOLCHAIN_VERSION" `
-            "/p:WindowsTargetPlatformMinVersion=$env:WINDOWS_TARGET_PLATFORM_MIN_VERSION" `
-            /p:TargetVersion=Windows10 `
-            /v:minimal
+          ./scripts/build_ncm.ps1
 
       - name: Package Windows artifacts
         shell: pwsh
@@ -89,7 +60,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows-ncm-driver-windows10-2004-${{ github.sha }}
-          path: dist/*
+          path: |
+            dist/*.zip
+            dist/*.json
           if-no-files-found: error
           retention-days: 14
 
@@ -126,3 +99,12 @@ jobs:
           "- Versioned: $($result.versioned_download_url)" >> $env:GITHUB_STEP_SUMMARY
           "- Manifest: $($result.manifest_url)" >> $env:GITHUB_STEP_SUMMARY
           "- SHA-256: ``$($result.sha256)``" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload build diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ncm-build-diagnostics-${{ github.run_id }}
+          path: build/logs/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -16,7 +16,7 @@ $ErrorActionPreference = "Stop"
 $root = (Resolve-Path $RepositoryRoot).Path
 $output = [System.IO.Path]::GetFullPath($OutputDirectory)
 $stage = Join-Path $output "stage"
-$referenceRoot = Join-Path $root "docs\references\NCM-Driver-for-Windows"
+$referenceRoot = Join-Path $root "build\ncm-source"
 $detectorPath = Join-Path $root "build\src\beeone-detector\$Configuration\beeone-detector.exe"
 
 if (Test-Path $output) {
@@ -33,40 +33,45 @@ New-Item -ItemType Directory -Force -Path $detectorDirectory | Out-Null
 Copy-Item $detectorPath (Join-Path $detectorDirectory "beeone-detector.exe")
 
 $ncmDirectory = Join-Path $stage "ncm-reference"
-$driverDirectory = Join-Path $ncmDirectory "driver"
-$infDirectory = Join-Path $ncmDirectory "inf"
-$symbolsDirectory = Join-Path $ncmDirectory "symbols"
-New-Item -ItemType Directory -Force -Path $driverDirectory, $infDirectory, $symbolsDirectory | Out-Null
-
-$driverFiles = @(
-    Get-ChildItem -Path $referenceRoot -Recurse -File -Include *.sys, *.cat |
-        Where-Object { $_.FullName -match "\\$Platform\\$Configuration\\" }
-)
-if ($driverFiles.Count -eq 0) {
-    throw "No NCM driver outputs were found under $referenceRoot for $Platform/$Configuration"
+New-Item -ItemType Directory -Force -Path $ncmDirectory | Out-Null
+$driverFiles = @()
+foreach ($name in @('UsbNcmSample', 'UsbNcmFnSample')) {
+    $candidates = @(Get-ChildItem $referenceRoot -Recurse -File -Filter "$name.sys" |
+        Where-Object { (Test-Path (Join-Path $_.DirectoryName "$name.inf")) -and (Test-Path (Join-Path $_.DirectoryName "$name.cat")) } |
+        Sort-Object FullName)
+    if ($candidates.Count -eq 0) { throw "No complete SYS/INF/CAT package found for $name" }
+    $package = Join-Path $ncmDirectory $name
+    New-Item -ItemType Directory -Force -Path $package | Out-Null
+    foreach ($extension in @('sys', 'inf', 'cat')) {
+        $file = Join-Path $candidates[0].DirectoryName "$name.$extension"
+        Copy-Item $file $package
+        $driverFiles += Get-Item $file
+    }
+    $infText = [System.IO.File]::ReadAllText((Join-Path $package "$name.inf"))
+    if ($infText -match '\$ARCH\$|\$KMDFVERSION\$' -or $infText -notmatch 'KmdfLibraryVersion\s*=\s*1\.31') {
+        throw "INF was not stamped for KMDF 1.31: $name"
+    }
+    Get-ChildItem $referenceRoot -Recurse -Filter "$name.pdb" | Select-Object -First 1 | Copy-Item -Destination $package
 }
-
-$symbolFiles = @(
-    Get-ChildItem -Path $referenceRoot -Recurse -File -Include *.pdb |
-        Where-Object { $_.FullName -match "\\$Platform\\$Configuration\\" }
-)
-
-$infFiles = @(Get-ChildItem -Path $referenceRoot -Recurse -File -Filter *.inf)
-foreach ($file in $driverFiles) {
-    Copy-Item $file.FullName (Join-Path $driverDirectory $file.Name)
-}
-foreach ($file in $infFiles) {
-    Copy-Item $file.FullName (Join-Path $infDirectory $file.Name)
-}
-foreach ($file in $symbolFiles) {
-    Copy-Item $file.FullName (Join-Path $symbolsDirectory $file.Name)
-}
+$certificates = @(Get-ChildItem $referenceRoot -Recurse -File -Filter '*.cer')
+if ($certificates.Count -eq 0) { throw 'No public test signing certificate was generated' }
+$certDir = Join-Path $ncmDirectory 'certificates'
+New-Item -ItemType Directory -Force $certDir | Out-Null
+$certificates | Copy-Item -Destination $certDir
+Copy-Item (Join-Path $referenceRoot 'LICENSE') (Join-Path $ncmDirectory 'LICENSE-NCM.txt')
+Copy-Item (Join-Path $referenceRoot 'dmf/LICENSE') (Join-Path $ncmDirectory 'LICENSE-DMF.txt')
+Copy-Item (Join-Path $root 'scripts/DRIVER-PACKAGE-README.txt') (Join-Path $stage 'README.txt')
 
 $commit = (& git -C $root rev-parse HEAD).Trim()
 $manifest = [ordered]@{
     project = "windows-ncm-driver"
     target_os = "Windows 10 version 2004"
     target_platform_version = $TargetPlatformVersion
+    kmdf_version = "1.31"
+    netadaptercx_version = "2.0"
+    signing = "test-signed"
+    ncm_source_commit = "40118f55a0843221f04c8036df8b97fa3512a007"
+    dmf_source_commit = "38829d0d112d390835f556997d1cc526e0294364"
     configuration = $Configuration
     platform = $Platform
     commit = $commit
@@ -96,6 +101,11 @@ $releaseManifest = [ordered]@{
     bytes = (Get-Item $archivePath).Length
     target_os = "Windows 10 version 2004"
     target_platform_version = $TargetPlatformVersion
+    kmdf_version = "1.31"
+    netadaptercx_version = "2.0"
+    signing = "test-signed"
+    ncm_source_commit = "40118f55a0843221f04c8036df8b97fa3512a007"
+    dmf_source_commit = "38829d0d112d390835f556997d1cc526e0294364"
     configuration = $Configuration
     platform = $Platform
     commit = $commit
