@@ -73,19 +73,23 @@ foreach ($file in $driverFiles | Where-Object { $_.Extension -in @('.sys', '.cat
     Write-Host "Test signature: $($file.Name) $($signature.Status) $($signature.SignerCertificate.Thumbprint)"
 }
 # Trust public build certificates only for verification, then restore the store.
-$store = [System.Security.Cryptography.X509Certificates.X509Store]::new('Root', 'CurrentUser')
+if ($env:GITHUB_ACTIONS -ne 'true') { throw 'Automatic test certificate trust is restricted to disposable GitHub Actions runners' }
+$store = [System.Security.Cryptography.X509Certificates.X509Store]::new('Root', 'LocalMachine')
 $store.Open('ReadWrite')
 $temporaryRoots = @()
 try {
     foreach ($file in Get-ChildItem $certDir -Filter '*.cer') {
         $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($file.FullName)
         if ($store.Certificates.Find('FindByThumbprint', $certificate.Thumbprint, $false).Count -eq 0) {
+            Write-Host "Temporarily trusting build certificate: $($certificate.Thumbprint)"
             $store.Add($certificate)
             $temporaryRoots += $certificate
+            Write-Host 'Temporary certificate trust ready'
         }
     }
     $signTool = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/bin/10.0.26100.0/x64/signtool.exe'
     foreach ($file in $driverFiles | Where-Object { $_.Extension -in @('.sys', '.cat') }) {
+        Write-Host "Verifying signature integrity: $($file.Name)"
         & $signTool verify /pa /v $file.FullName
         if ($LASTEXITCODE -ne 0) { throw "Test signature verification failed: $($file.Name)" }
     }
