@@ -1,5 +1,9 @@
 # EXE 安装器模块与错误码
 
+## 关闭结论
+
+运行 46575635368 及最终 46576287905 已通过 WinPS 5.1 实际安装、重复安装、错误归属非零退出并保留文件、正常卸载及清理。后者还验证预存资源保留和 OSS 下载 EXE 重测。模块错误不再出现，本问题关闭；错误码与系统状态继续双重检查。
+
 ## 现象与证据
 
 运行 46575025727 已生成 EXE，无同意路径正确拒绝。实际安装时 Windows PowerShell 5.1 transcript 报 Get-FileHash 不可用；Inno 日志记录 Driver action Install exit code: 1、ssPostInstall 异常，但外层 EXE 仍返回 0。验收检查状态文件缺失而失败，未发布 OSS。

@@ -3,6 +3,8 @@
 - `text_match_tests.cpp`：BEEONE 名称匹配及属性拼接，通过 CMake/CTest 执行。
 - `test_publish_oss.py`：用本地 HTTP 服务验证匿名下载的哈希检查，并验证 manifest 被篡改时在访问云端前失败；不需要云凭证。
 
+发布测试也覆盖 EXE 内容被修改时在任何上传前拒绝。真实安装验收由 [`scripts/test_installer.ps1`](../scripts/test_installer.ps1) 在临时 Windows runner 执行，包含明确同意、安装/重复安装、卸载归属保护、预存资源保留、Driver Store 和证书清理；结果见 [EXE 测试记录](../docs/testing/EXE安装程序端到端验证.md)。
+
 ```sh
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 ```

@@ -8,15 +8,17 @@
 - `docs/references/NCM-Driver-for-Windows/`：Microsoft NCM release_21H2 离线参考，不作为 2004 构建输入。
 - `tests/`：跨平台文本匹配测试和发布完整性检查。
 - GitHub Actions：下载固定的 Microsoft NCM release_2004 与 DMF，使用 WDK 19041 头文件/库构建 x64 Release，打包 PC 所需的 Host 测试驱动、BEEONE 探测器，并发布阿里云 OSS。
-- Windows EXE 安装器：Actions 使用 Inno Setup 打包，提供管理员安装、Driver Store 验证及卸载；正在进行真实安装与 OSS 下载验收，设计见 [安装器说明](installer/README.md)。
+- Windows EXE 安装器：Actions 使用固定 Inno Setup 打包，提供管理员安装、Driver Store 验证及卸载；已通过真实安装、重复安装、卸载及 OSS 下载后重测，见 [安装器说明](installer/README.md)。
 
 ## 已验证下载
 
-2026-12-01，[手动工作流 46571157078](https://github.com/gyy901/windows-ncm-driver/actions/runs/46571157078) 已完成编译、INF 与签名校验、OSS 发布，以及 runner/本机匿名下载验收。
+2026-12-01，[手动工作流 46576287905](https://github.com/gyy901/windows-ncm-driver/actions/runs/46576287905) 已完成编译、INF 与签名校验、EXE 安装/重复安装/卸载、OSS 发布和下载后重测，以及 runner/本机匿名下载验收。
 
+- [下载 Windows 10 2004 x64 EXE 安装程序](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/latest/windows-ncm-driver-windows10-2004-x64-Setup.exe)
 - [下载最新 Windows 10 2004 x64 Release 包](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/latest/windows-ncm-driver-windows10-2004-x64-Release.zip)
 - [公开 manifest 与 SHA-256](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/latest/manifest.json)
-- [端到端测试记录与固定版本链接](docs/testing/编译部署端到端验证.md)
+- [EXE 端到端记录与固定版本链接](docs/testing/EXE安装程序端到端验证.md)
+- [初版 ZIP 发布测试记录](docs/testing/编译部署端到端验证.md)
 
 macOS 和 Windows runner 的 CTest 均通过，探测器 Windows 原生目标已成功编译；真实 BEEONE 插拔验证尚未执行。
 
@@ -57,3 +59,5 @@ ctest --test-dir build -C Release --output-on-failure
 在 GitHub 仓库的 **Actions → Build and publish Windows 10 2004 NCM → Run workflow** 手动触发。主分支代码推送也会触发，纯 Markdown 修改不触发。成功后 Job Summary 输出 OSS 的 latest、版本包和 manifest 公开下载链接，并且已经由工作流匿名下载校验。
 
 压缩包包含完整 Host 驱动目录（SYS/已处理 INF/CAT）、公开测试证书、许可证、探测器和文件哈希。产物为测试签名参考驱动，尚未针对 BeeOne 硬件 ID 适配；真实 Windows 10 2004 加载和联网仍需硬件验收。Windows USB Function 示例不用于 PC 接入 BeeOne，暂不构建发布。Secrets 配置和验收步骤见 [`docs/testing/README.md`](docs/testing/README.md)。
+
+EXE 双击后经管理员提升，明确选择测试证书信任项才继续安装；不修改 Secure Boot 或自动开启测试模式。应用列表提供卸载入口，只清理自有包和新增证书，保留预先存在资源。EXE 本身未做正式 Authenticode 签名，Windows 可能显示未知发布者；当前面向专用测试机。

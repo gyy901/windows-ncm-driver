@@ -35,3 +35,9 @@ CI 单独检出 [release_2004](https://github.com/microsoft/NCM-Driver-for-Windo
 - [legacy-wdk-downloads.md](legacy-wdk-downloads.md)：[Microsoft 原文](https://learn.microsoft.com/windows-hardware/drivers/legacy-wdk-downloads)。19041 属旧版工具链，本项目用于参考驱动测试构建。
 
 上述文件来源为 MicrosoftDocs/windows-driver-docs 的 staging 分支；在线文档可能更新，运行版本以 CI 日志和发布 manifest 为准。
+
+## Windows 安装器参考
+
+- [PnPUtil 命令快照](pnputil-command-syntax.md)：2026-12-01 下载自 MicrosoftDocs/windows-driver-docs staging，[官方页面](https://learn.microsoft.com/windows-hardware/drivers/devtest/pnputil-command-syntax)。安装使用 add-driver/install，卸载使用 delete-driver/uninstall，不使用 force/reboot。
+- [Inno Setup 6.7.4 官方发布](https://github.com/jrsoftware/issrc/releases/tag/is-6_7_4)：编译器 EXE SHA256 固定为 a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c。
+- [Inno 事件和返回码](https://jrsoftware.org/ishelp/topic_scriptevents.htm)、[静默参数](https://jrsoftware.org/ishelp/topic_setupcmdline.htm)、[Windows 系统门槛](https://jrsoftware.org/ishelp/topic_setup_minversion.htm)。具体实现和验收以本仓库安装器及测试记录为准。
