@@ -8,8 +8,16 @@ $stateFile = Join-Path $app 'driver-install-state.json'
 $logDir = Join-Path $app 'logs'
 New-Item -ItemType Directory -Force $logDir | Out-Null
 Start-Transcript -Path (Join-Path $logDir "$Action.log") -Append | Out-Null
+# An Inno child can inherit a PowerShell 7 module path from Actions. Select the
+# inbox Windows PowerShell modules explicitly; users need no PowerShell 7 install.
+$env:PSModulePath = "$PSHOME\Modules;$([Environment]::GetEnvironmentVariable('PSModulePath', 'Machine'))"
+foreach ($name in @('Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Security', 'Dism')) {
+    Import-Module (Join-Path $PSHOME "Modules/$name") -ErrorAction Stop
+}
+Write-Host "Driver backend: PowerShell $($PSVersionTable.PSVersion), x64=$([Environment]::Is64BitProcess)"
 $pnputil = Join-Path $env:windir 'System32/pnputil.exe'
 $added = @()
+$before = $null
 $state = $null
 if (Test-Path $stateFile) { $state = Get-Content $stateFile -Raw | ConvertFrom-Json }
 
@@ -34,22 +42,34 @@ function Invoke-PnpUtil([string[]]$Arguments) {
     if ($code -notin @(0, 3010)) { throw "PnPUtil failed with exit code $code" }
     return $code
 }
+function Remove-OwnedPackage($entry) {
+    if ($entry.published_inf -notmatch '^oem\d+\.inf$') { throw 'Invalid recorded OEM INF name' }
+    $driver = @(Get-WindowsDriver -Online -All | Where-Object { $_.Driver -eq $entry.published_inf })
+    if ($driver.Count -eq 0) { return 0 }
+    if ((Split-Path $driver[0].OriginalFileName -Leaf) -ine 'UsbNcmSample.inf' -or
+        (Get-FileHash $driver[0].OriginalFileName -Algorithm SHA256).Hash.ToLowerInvariant() -ne $entry.inf_sha256) {
+        throw 'Driver Store identity differs from the recorded package; refusing removal'
+    }
+    $result = Invoke-PnpUtil -Arguments @('/delete-driver', $entry.published_inf, '/uninstall')
+    if (@(Get-WindowsDriver -Online -All | Where-Object { $_.Driver -eq $entry.published_inf }).Count -ne 0) {
+        throw 'Driver package still present after removal'
+    }
+    return $result
+}
 
 try {
     if (-not [Environment]::Is64BitProcess -or [Environment]::OSVersion.Version.Build -lt 19041) {
         throw 'Windows 10 build 19041 or later, x64 PowerShell, is required'
     }
     if ($Action -eq 'Uninstall') {
-        if (-not $state) { throw 'Missing driver installation ownership record; refusing removal' }
-        if ($state.driver_owned) {
-            $packages = @(Find-Package)
-            if ($packages.Count -gt 0) {
-                if ($state.published_inf -notmatch '^oem\d+\.inf$' -or $state.published_inf -notin $packages.Driver) {
-                    throw 'Driver Store identity differs from the recorded package; refusing removal'
-                }
-                $code = Invoke-PnpUtil -Arguments @('/delete-driver', $state.published_inf, '/uninstall')
-                if (@(Find-Package).Count -ne 0) { throw 'Driver package still present after removal' }
-            }
+        if (-not $state) {
+            Write-Host 'No ownership record: preserving all Driver Store packages and certificate trust'
+            Stop-Transcript | Out-Null
+            exit 0
+        }
+        foreach ($entry in $state.owned_packages) {
+            $result = Remove-OwnedPackage $entry
+            if ($result -eq 3010) { $code = 3010 }
         }
         Remove-Certificates $state.added_certificates
         Write-Host 'Driver removal verified; pre-existing packages and certificates preserved'
@@ -84,12 +104,19 @@ try {
         $packages = @(Find-Package)
         if ($packages.Count -ne 1) { throw "Expected one verified Driver Store package, got $($packages.Count)" }
         $owned = $before.Count -eq 0 -or ($state -and $state.driver_owned)
+        $ownedPackages = @()
+        if ($state) { $ownedPackages = @($state.owned_packages) }
+        $infHash = (Get-FileHash $inf -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($owned -and $packages[0].Driver -notin $ownedPackages.published_inf) {
+            $ownedPackages += [pscustomobject]@{ published_inf = $packages[0].Driver; inf_sha256 = $infHash }
+        }
         [ordered]@{
             commit = $manifest.commit
             published_inf = $packages[0].Driver
             original_inf = $packages[0].OriginalFileName
-            inf_sha256 = (Get-FileHash $inf -Algorithm SHA256).Hash.ToLowerInvariant()
+            inf_sha256 = $infHash
             driver_owned = [bool]$owned
+            owned_packages = @($ownedPackages)
             added_certificates = @($added)
             driver_store_verified = $true
             hardware_binding_verified = $false
@@ -104,9 +131,17 @@ try {
 } catch {
     Write-Host "ERROR: $($_.Exception.Message)"
     if ($Action -eq 'Install') {
+        $rollbackOk = $true
+        if ($null -ne $before -and $before.Count -eq 0) {
+            try {
+                foreach ($package in @(Find-Package)) {
+                    $null = Remove-OwnedPackage ([pscustomobject]@{ published_inf = $package.Driver; inf_sha256 = (Get-FileHash $inf -Algorithm SHA256).Hash.ToLowerInvariant() })
+                }
+            } catch { $rollbackOk = $false; Write-Host "Rollback could not remove staged package: $($_.Exception.Message)" }
+        }
         # Restore only newly added certificate trust; retain an earlier install's ownership.
         $previous = @(); if ($state) { $previous = @($state.added_certificates | ForEach-Object { "$($_.store)/$($_.thumbprint)" }) }
-        Remove-Certificates @($added | Where-Object { "$($_.store)/$($_.thumbprint)" -notin $previous })
+        if ($rollbackOk) { Remove-Certificates @($added | Where-Object { "$($_.store)/$($_.thumbprint)" -notin $previous }) }
     }
     Stop-Transcript | Out-Null
     exit 1

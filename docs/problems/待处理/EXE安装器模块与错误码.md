@@ -1,0 +1,13 @@
+# EXE 安装器模块与错误码
+
+## 现象与证据
+
+运行 46575025727 已生成 EXE，无同意路径正确拒绝。实际安装时 Windows PowerShell 5.1 transcript 报 Get-FileHash 不可用；Inno 日志记录 Driver action Install exit code: 1、ssPostInstall 异常，但外层 EXE 仍返回 0。验收检查状态文件缺失而失败，未发布 OSS。
+
+## 分析
+
+子进程继承 Actions PowerShell 7 的模块环境，可能影响系统 PowerShell 5.1 的自动加载；应显式选取本机模块而非依赖继承环境。Inno 的 ssPostInstall 已在文件安装成功之后，抛异常不等价于可靠的安装进程失败码。
+
+## 决策与处理
+
+重建 Windows PowerShell 模块搜索路径并显式加载系统 Utility/Management/Security/Dism 模块；记录版本及位数。使用 GetCustomSetupExitCode 对驱动动作失败返回非零，状态文件和 Driver Store 检查仍作为独立验收条件。无归属记录时卸载只移除应用文件，不猜测删除驱动或证书。升级继承自有包清单，失败尝试回滚新包及新证书。

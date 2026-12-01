@@ -26,6 +26,14 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## GitHub Actions 编译与 OSS 端到端验证
 
+### Windows EXE 安装程序验收
+
+新增安装器必须在临时 runner 执行系统级验收：不选择测试证书信任时应在复制文件前失败；显式选择后实际调用 PnPUtil，核对 Driver Store 中 OEM INF 的原始文件哈希和来源提交；重复安装保持归属；卸载后删除自有包及本次新增证书，保留预先存在项目。保留 Inno 安装/卸载日志、安装状态和脚本 transcript。
+
+发布前执行 `scripts/test_installer.ps1`，通过后上传 EXE；发布后从 OSS 版本 URL 下载，校验 EXE SHA256，再运行相同安装/卸载验收。公开下载复验还要检查 EXE 的 latest/版本链接、大小、哈希和 Windows PE。当前安装器引导为 x86，受安装架构约束的 payload 是 x64。
+
+系统级测试仅允许临时 GitHub Actions runner，安装器本身供用户测试机使用。云端无 BeeOne，验收只证明安装器可运行和 Driver Store 入库/清理，不证明硬件加载或联网。
+
 工作流文件为 `.github/workflows/windows-10-2004-ncm.yml`，支持代码 `push` 到 `main` 和手动 `workflow_dispatch`，纯 Markdown 变更不触发。使用 `windows-2022` runner、SDK/WDK `10.0.19041.0` 头文件与库，VS2022 预装的 26100 MSBuild 集成规则；显式限定 KMDF 1.31、NetAdapterCx 2.0。源码为 release_2004 固定提交及其 DMF，下载至 `build/ncm-source/`，原有 21H2 离线参考不参与。
 
 发布前需要在 GitHub 仓库 Secrets 配置：

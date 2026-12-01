@@ -8,6 +8,7 @@
 - `docs/references/NCM-Driver-for-Windows/`：Microsoft NCM release_21H2 离线参考，不作为 2004 构建输入。
 - `tests/`：跨平台文本匹配测试和发布完整性检查。
 - GitHub Actions：下载固定的 Microsoft NCM release_2004 与 DMF，使用 WDK 19041 头文件/库构建 x64 Release，打包 PC 所需的 Host 测试驱动、BEEONE 探测器，并发布阿里云 OSS。
+- Windows EXE 安装器：Actions 使用 Inno Setup 打包，提供管理员安装、Driver Store 验证及卸载；正在进行真实安装与 OSS 下载验收，设计见 [安装器说明](installer/README.md)。
 
 ## 已验证下载
 

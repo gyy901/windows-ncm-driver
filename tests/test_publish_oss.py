@@ -57,10 +57,6 @@ class ReleaseIntegrityTests(unittest.TestCase):
                             publish.main()
 
 
-if __name__ == '__main__':
-    unittest.main()
-
-
 class InstallerManifestTests(unittest.TestCase):
     def test_tampered_installer_rejected_before_cloud_access(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -79,3 +75,7 @@ class InstallerManifestTests(unittest.TestCase):
             with patch.object(sys, 'argv', argv), patch.dict('os.environ', {}, clear=True):
                 with self.assertRaisesRegex(RuntimeError, 'match installer:'):
                     publish.main()
+
+
+if __name__ == '__main__':
+    unittest.main()

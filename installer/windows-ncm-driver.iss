@@ -49,6 +49,7 @@ Type: filesandordirs; Name: "{app}\logs"
 [Code]
 var
   RestartNeeded: Boolean;
+  DriverFailed: Boolean;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
@@ -76,10 +77,17 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssPostInstall then
   begin
+    DriverFailed := True;
     if not RunDriverAction('Install') then
       RaiseException('Driver installation failed. See the logs folder in the installation directory.');
+    DriverFailed := False;
     WizardForm.FinishedLabel.Caption := 'The driver package was added to the Windows Driver Store. Matching devices are updated when eligible. Device binding and network operation require a compatible device; they have not been verified here.';
   end;
+end;
+
+function GetCustomSetupExitCode: Integer;
+begin
+  if DriverFailed then Result := 1 else Result := 0;
 end;
 
 function NeedRestart: Boolean;
