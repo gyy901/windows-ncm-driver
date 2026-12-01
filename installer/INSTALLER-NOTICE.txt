@@ -1,0 +1,21 @@
+BeeOne NCM Host Driver - TEST BUILD
+Windows 10 version 2004 (build 19041) or later, x64
+
+This installer stages the included Microsoft NCM Host reference driver in the
+Windows Driver Store and asks Windows to install it on matching devices.
+The hardware IDs are upstream sample IDs; BeeOne hardware binding, loading
+and network operation have not yet been verified.
+
+This is a test-signed driver. To continue, explicitly select the test certificate
+trust task on the next page. The certificate is added to this computer's Root
+and TrustedPublisher stores; only entries newly added by this installation are
+removed on uninstall. Administrator permission is required.
+
+The installer does not change Secure Boot, enable Windows test-signing mode,
+or automatically restart the computer. Loading this test driver may require
+manual test-machine configuration. It is not a Microsoft production signed
+BeeOne driver. The installer EXE has no production Authenticode signature.
+
+Uninstall removes the package owned by this installation without /force.
+A pre-existing identical driver package and pre-existing certificate trust are
+preserved. Logs and the installation state are in the installation directory.

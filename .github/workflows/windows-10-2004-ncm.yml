@@ -65,12 +65,25 @@ jobs:
             -Platform $env:BUILD_PLATFORM `
             -TargetPlatformVersion $env:WINDOWS_TARGET_PLATFORM_MIN_VERSION
 
+      - name: Build Windows executable installer
+        timeout-minutes: 5
+        shell: pwsh
+        run: ./scripts/build_installer.ps1
+
+      - name: Test executable install and uninstall
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          ./scripts/test_installer.ps1 -Installer dist/windows-ncm-driver-windows10-2004-x64-Setup.exe `
+            -EvidenceDirectory build/logs/installer-local -ExpectedCommit '${{ github.sha }}' -TestConsentFailure
+
       - name: Upload GitHub Actions artifact
         uses: actions/upload-artifact@v4
         with:
           name: windows-ncm-driver-windows10-2004-${{ github.sha }}
           path: |
             dist/*.zip
+            dist/*.exe
             dist/*.json
           if-no-files-found: error
           retention-days: 14
@@ -97,6 +110,7 @@ jobs:
           python scripts/publish_oss.py `
             --archive $archive.FullName `
             --manifest (Join-Path $env:GITHUB_WORKSPACE 'dist/release-manifest.json') `
+            --installer (Join-Path $env:GITHUB_WORKSPACE 'dist/windows-ncm-driver-windows10-2004-x64-Setup.exe') `
             --commit '${{ github.sha }}' `
             --output (Join-Path $env:GITHUB_WORKSPACE 'dist/oss-publish-result.json')
           if ($LASTEXITCODE -ne 0) { throw 'OSS publication or anonymous verification failed' }
@@ -112,6 +126,9 @@ jobs:
           "- Manifest: $($result.manifest_url)" >> $env:GITHUB_STEP_SUMMARY
           "- Versioned manifest: $($result.versioned_manifest_url)" >> $env:GITHUB_STEP_SUMMARY
           "- SHA-256: ``$($result.sha256)``" >> $env:GITHUB_STEP_SUMMARY
+          "- Installer: $($result.installer_download_url)" >> $env:GITHUB_STEP_SUMMARY
+          "- Versioned installer: $($result.versioned_installer_download_url)" >> $env:GITHUB_STEP_SUMMARY
+          "- Installer SHA-256: ``$($result.installer_sha256)``" >> $env:GITHUB_STEP_SUMMARY
 
       - name: Verify public driver package end to end
         shell: pwsh
@@ -119,6 +136,16 @@ jobs:
           $result = Get-Content dist/oss-publish-result.json | ConvertFrom-Json
           python scripts/verify_public_release.py --manifest-url $result.manifest_url --expected-commit '${{ github.sha }}'
           if ($LASTEXITCODE -ne 0) { throw 'Public driver package end-to-end verification failed' }
+
+      - name: Install and uninstall executable downloaded from OSS
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $result = Get-Content dist/oss-publish-result.json | ConvertFrom-Json
+          $download = Join-Path $env:RUNNER_TEMP 'oss-windows-ncm-Setup.exe'
+          Invoke-WebRequest $result.versioned_installer_download_url -OutFile $download
+          if ((Get-FileHash $download -Algorithm SHA256).Hash.ToLowerInvariant() -ne $result.installer_sha256) { throw 'Downloaded EXE hash mismatch' }
+          ./scripts/test_installer.ps1 -Installer $download -EvidenceDirectory build/logs/installer-oss -ExpectedCommit '${{ github.sha }}'
 
       - name: Upload build diagnostics
         if: always()

@@ -64,6 +64,7 @@ windows-ncm-driver/
 │   └── beeone-detector/              BEEONE PnP/USB 探测工具
 ├── tests/                            项目测试代码
 ├── scripts/                          构建打包与 OSS 发布脚本
+├── installer/                        Windows EXE 向导与驱动安装/卸载逻辑
 ├── .github/
 │   └── workflows/                    Windows 10 2004 构建发布 workflow
 └── docs/
@@ -142,3 +143,9 @@ BeeOne 需求与设备事实
 - CI 在临时源码副本修正上游 Host INF 误用 Function catalog 名称的问题；包内只取编译输出中同目录的 SYS、StampInf 后 INF、CAT，附公开测试证书和来源 manifest。
 - OSS 凭证只由 Secrets 注入；只设置项目发布对象的公开读，不改桶 ACL。路径为 `windows-ncm-driver/releases/<commit>/<run>-<attempt>/`，另提供 `latest/`。使用工作流并发组串行发布，manifest 在 ZIP 下载校验后更新。
 - CI 成功仅证明构建和分发链路；测试签名、示例硬件 ID、BeeOne 适配和真实系统加载状态必须如实标注。
+
+## 十、Windows 可执行安装程序
+
+Actions 在完整驱动包生成后，使用固定 Inno Setup 6.7.4 将 payload 和安装脚本编译为单文件 EXE；引导为 x86，系统门槛和驱动 payload 为 Windows build >=19041、x64。安装器经 UAC 提升权限，用户明确选择测试证书信任后调用 PnPUtil 入库并尝试更新匹配设备，记录 OEM INF、实际 Driver Store 结果及证书归属。卸载验证包身份，只移除自己拥有的包和新增证书。
+
+工作流在 OSS 发布前实际执行安装/重复安装/卸载，发布后匿名下载 EXE 再执行；独立公开下载脚本检查 EXE/ZIP 的两套地址与哈希。云端没有 BeeOne，驱动入库成功不代表设备绑定或联网。安装 EXE 本身没有正式代码签名。

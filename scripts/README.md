@@ -7,6 +7,10 @@
 - `DRIVER-PACKAGE-README.txt`：随 ZIP 分发的说明，标明测试签名、示例设备 ID 和硬件验收边界。
 - `publish_oss.py`：用固定 `oss2==2.19.1` 上传 OSS，以 `<commit>/<run>-<attempt>/` 保留版本；匿名下载校验版本与 latest ZIP，并核对两套公开 manifest。
 - `verify_public_release.py`：完全不使用云凭证，从公开 manifest 重新下载两套包，逐文件核对哈希/大小，检查完整 Host 包、已处理 INF、x64 PE、驱动签名表、许可证及公开证书。支持 `--manifest-url` 和 `--expected-commit`，在 CI 与本机均可复验。
+- `build_installer.ps1`：按固定 SHA256 下载 Inno Setup 6.7.4，生成单文件 EXE，并把 EXE 大小、哈希、目标系统和架构写入发布 manifest。
+- `test_installer.ps1`：仅在临时 runner 上实际安装/重复安装/卸载，验证 Driver Store 和新增证书清理，保留独立日志。OSS 发布后下载 EXE 再执行同一验收。
+
+安装器源码和行为见 [`installer/README.md`](../installer/README.md)。发布脚本通过 `--installer` 同时上传 EXE 和 ZIP，独立下载检查会核对两套 EXE 的哈希和 PE；运行行为由 Windows 安装验收验证。
 
 目标 Windows 10 version 2004 x64，固定 WDK/SDK `10.0.19041.0`。OSS 环境变量为 `ALIBABA_CLOUD_ACCESS_KEY_ID`、`ALIBABA_CLOUD_ACCESS_KEY_SECRET`、`ALIBABA_CLOUD_OSS_BUCKET`、`ALIBABA_CLOUD_OSS_REGION=cn-shanghai`，由 Secrets 注入。只设置发布对象的公开读，不修改桶 ACL。
 

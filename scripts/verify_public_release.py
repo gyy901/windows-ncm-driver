@@ -83,6 +83,17 @@ def main():
         print(f'{key}: HTTP 200; {len(data)} bytes; {count} file hashes verified; {manifest[key]}')
     versioned_manifest = manifest['versioned_download_url'].rsplit('/', 1)[0] + '/manifest.json'
     require(json.loads(fetch(versioned_manifest)) == manifest, 'Public manifests differ')
+    if 'installer' in manifest:
+        installer = manifest['installer']
+        require(installer['payload_architecture'] == 'x64' and installer['minimum_windows_build'] == 19041, 'Unexpected installer target')
+        for key in ('download_url', 'versioned_download_url'):
+            data = fetch(installer[key])
+            require(len(data) == installer['bytes'], 'Installer size mismatch')
+            require(hashlib.sha256(data).hexdigest() == installer['sha256'], 'Installer SHA-256 mismatch')
+            require(data[:2] == b'MZ', 'Installer is not a Windows executable')
+            pe = struct.unpack_from('<I', data, 0x3c)[0]
+            require(data[pe:pe + 4] == b'PE\0\0' and struct.unpack_from('<H', data, pe + 4)[0] == 0x14c, 'Expected Inno 6 x86 bootstrap for x64 payload')
+            print(f'Installer {key}: HTTP 200; {len(data)} bytes; SHA256 {installer["sha256"]}; {installer[key]}')
     if args.output:
         args.output.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     print(f"Verified x64 Host package, stamped INF, embedded signature, both manifests and commit {manifest['commit']}")

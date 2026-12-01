@@ -59,3 +59,23 @@ class ReleaseIntegrityTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class InstallerManifestTests(unittest.TestCase):
+    def test_tampered_installer_rejected_before_cloud_access(self):
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / 'driver.zip'
+            archive.write_bytes(b'zip')
+            installer = Path(directory) / 'Setup.exe'
+            installer.write_bytes(b'expected installer')
+            metadata = dict(archive=archive.name, commit='b' * 40, bytes=archive.stat().st_size,
+                            sha256=publish.sha256(archive), installer=dict(filename=installer.name,
+                            bytes=installer.stat().st_size, sha256=publish.sha256(installer)))
+            manifest = Path(directory) / 'manifest.json'
+            manifest.write_text(json.dumps(metadata))
+            installer.write_bytes(b'tampered installer')
+            argv = ['publish_oss.py', '--archive', str(archive), '--manifest', str(manifest),
+                    '--installer', str(installer), '--commit', 'b' * 40]
+            with patch.object(sys, 'argv', argv), patch.dict('os.environ', {}, clear=True):
+                with self.assertRaisesRegex(RuntimeError, 'match installer:'):
+                    publish.main()

@@ -66,6 +66,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
+    parser.add_argument("--installer", type=Path)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
@@ -83,6 +84,16 @@ def main() -> int:
                           "sha256": archive_hash, "bytes": args.archive.stat().st_size}.items():
         if metadata.get(key) != expected:
             raise RuntimeError(f"release manifest does not match archive: {key}")
+    installer_metadata = metadata.get("installer")
+    if bool(args.installer) != bool(installer_metadata):
+        raise RuntimeError("installer file and manifest metadata must be supplied together")
+    if args.installer:
+        if not args.installer.is_file():
+            raise RuntimeError("installer file does not exist")
+        for key, expected in {"filename": args.installer.name, "bytes": args.installer.stat().st_size,
+                              "sha256": sha256(args.installer)}.items():
+            if installer_metadata.get(key) != expected:
+                raise RuntimeError(f"release manifest does not match installer: {key}")
 
     bucket_name = required_env("ALIBABA_CLOUD_OSS_BUCKET")
     region = required_env("ALIBABA_CLOUD_OSS_REGION")
@@ -111,9 +122,19 @@ def main() -> int:
     upload_public(bucket, versioned_key, args.archive, "application/zip")
     versioned_url = public_url(bucket_name, region, versioned_key)
     verify_download(versioned_url, archive_hash)
+    if args.installer:
+        installer_versioned_key = f"{versioned_prefix}/{args.installer.name}"
+        installer_latest_key = f"windows-ncm-driver/releases/latest/{args.installer.name}"
+        upload_public(bucket, installer_versioned_key, args.installer, "application/vnd.microsoft.portable-executable")
+        verify_download(public_url(bucket_name, region, installer_versioned_key), installer_metadata["sha256"])
     upload_public(bucket, latest_key, args.archive, "application/zip")
     latest_url = public_url(bucket_name, region, latest_key)
     downloaded_bytes = verify_download(latest_url, archive_hash)
+    if args.installer:
+        upload_public(bucket, installer_latest_key, args.installer, "application/vnd.microsoft.portable-executable")
+        installer_metadata.update(download_url=public_url(bucket_name, region, installer_latest_key),
+                                  versioned_download_url=public_url(bucket_name, region, installer_versioned_key))
+        verify_download(installer_metadata["download_url"], installer_metadata["sha256"])
 
     metadata.update(
         {
@@ -151,6 +172,10 @@ def main() -> int:
         "downloaded_bytes": downloaded_bytes,
         "public_download_verified": True,
     }
+    if args.installer:
+        result.update(installer_download_url=installer_metadata["download_url"],
+                      versioned_installer_download_url=installer_metadata["versioned_download_url"],
+                      installer_sha256=installer_metadata["sha256"], installer_bytes=installer_metadata["bytes"])
     print(json.dumps(result, ensure_ascii=False))
 
     if args.output:
