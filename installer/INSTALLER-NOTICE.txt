@@ -1,21 +1,16 @@
-BeeOne NCM Host Driver - TEST BUILD
-Windows 10 version 2004 (build 19041) or later, x64
+﻿BeeOne NCM Host 驱动 — 测试版
+适用系统：Windows 10 2004（内部版本 19041）及以上，x64。
 
-This installer stages the included Microsoft NCM Host reference driver in the
-Windows Driver Store and asks Windows to install it on matching devices.
-The hardware IDs are upstream sample IDs; BeeOne hardware binding, loading
-and network operation have not yet been verified.
+本安装器将 Microsoft NCM Host 参考驱动加入 Windows 驱动存储，并请求 Windows 更新匹配设备。
+驱动使用上游示例硬件 ID；BeeOne 的设备绑定、加载和联网尚未经过真实硬件验证。
 
-This is a test-signed driver. To continue, explicitly select the test certificate
-trust task on the next page. The certificate is added to this computer's Root
-and TrustedPublisher stores; only entries newly added by this installation are
-removed on uninstall. Administrator permission is required.
+这是测试签名驱动。继续安装前，请在下一页明确勾选测试证书信任任务。
+证书将加入此计算机的 Root（受信任根证书）和 TrustedPublisher（受信任发布者）存储。
+卸载仅删除本安装器新增的证书；已有的同一驱动包及证书将保留。安装需要管理员权限。
 
-The installer does not change Secure Boot, enable Windows test-signing mode,
-or automatically restart the computer. Loading this test driver may require
-manual test-machine configuration. It is not a Microsoft production signed
-BeeOne driver. The installer EXE has no production Authenticode signature.
+安装器不会修改 Secure Boot、开启测试签名模式或自动重启计算机。
+加载测试驱动可能需要手动配置专用测试机。这不是微软正式签名的 BeeOne 量产驱动，EXE 本身也没有正式 Authenticode 签名。
 
-Uninstall removes the package owned by this installation without /force.
-A pre-existing identical driver package and pre-existing certificate trust are
-preserved. Logs and the installation state are in the installation directory.
+复制文件后，Windows 仍需安装驱动并验证结果，请留意界面中的阶段提示。
+详细操作和每阶段耗时记录在安装目录的 logs 文件夹中；归属记录为 driver-install-state.json。
+卸载先验证包身份，再移除本安装器拥有的驱动包，不使用 /force。

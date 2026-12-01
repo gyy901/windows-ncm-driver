@@ -62,4 +62,4 @@ ctest --test-dir build -C Release --output-on-failure
 
 压缩包包含完整 Host 驱动目录（SYS/已处理 INF/CAT）、公开测试证书、许可证、探测器和文件哈希。产物为测试签名参考驱动，尚未针对 BeeOne 硬件 ID 适配；真实 Windows 10 2004 加载和联网仍需硬件验收。Windows USB Function 示例不用于 PC 接入 BeeOne，暂不构建发布。Secrets 配置和验收步骤见 [`docs/testing/README.md`](docs/testing/README.md)。
 
-EXE 双击后经管理员提升，明确选择测试证书信任项才继续安装；不修改 Secure Boot 或自动开启测试模式。应用列表提供卸载入口，只清理自有包和新增证书，保留预先存在资源。EXE 本身未做正式 Authenticode 签名，Windows 可能显示未知发布者；当前面向专用测试机。
+EXE 默认简体中文，复制后显示驱动阶段与滚动进度，阶段耗时写入安装目录 `logs/`。双击后经管理员提升，明确选择测试证书信任项才继续安装；不修改 Secure Boot 或自动开启测试模式。应用列表提供卸载入口，只清理自有包和新增证书，保留预先存在资源。EXE 本身未做正式 Authenticode 签名，Windows 可能显示未知发布者；当前面向专用测试机。

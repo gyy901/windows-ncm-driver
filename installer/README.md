@@ -11,3 +11,7 @@
 安装位置默认 Program Files 下的 `BeeOne NCM Test Driver`；`logs/` 保存执行日志，`driver-install-state.json` 保存提交、OEM INF、证书归属和 Driver Store 验证结果。卸载前先验证包归属，不使用 `/force`；不删除预先存在的相同包及证书。真实硬件加载和联网仍须另行验证。
 
 CI 使用 [`test_installer.ps1`](../scripts/test_installer.ps1) 实际执行无同意拒绝、安装、重复安装、归属哈希不匹配拒绝卸载、正常卸载与证书清理，并独立预置同一驱动和证书，检查安装后卸载会保留这些外部资源；再下载 OSS EXE 重测。证据保存在诊断 artifact。升级时继承自有 OEM INF 清单，证书信任任务每次都需要重新选择。
+
+向导固定默认简体中文（含测试声明、任务、错误、卸载与完成提示），不沿用旧版英语设置。`ChineseSimplified.isl` 来自 Inno 官方源码仓库锁定标签 [is-6_7_4](https://github.com/jrsoftware/issrc/blob/is-6_7_4/Files/Languages/Unofficial/ChineseSimplified.isl)，保留翻译署名；SHA256 为 `7d544b9bb1d142cfa11f2e5d3cc8abe2e55f8e066c5124e3772675aa236e1278`。
+
+复制文件后以滚动进度显示实际驱动阶段，通过 `ExecAndLogOutput` 接收 PowerShell 的 `BEEONE_STAGE|阶段`，并把完整输出写入 Inno 日志。后端用 `%windir%/INF/oem*.inf` 大小/哈希筛选，再用 `SetupGetInfDriverStoreLocationW` 校验 Driver Store 原始 INF 名称和哈希，不再调用 DISM 全驱动枚举；卸载定点验证归属 OEM INF。`logs/Install.log`、`logs/Uninstall.log` 内的 `BEEONE_TIMING|阶段|毫秒` 和 `BEEONE_TOTAL_MS|毫秒` 用于定位慢步骤。PnPUtil 对匹配设备的真实安装仍可能需要等待，不伪造完成或强制中止。

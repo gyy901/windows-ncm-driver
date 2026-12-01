@@ -24,6 +24,7 @@ $metadata = [ordered]@{
     bootstrap_architecture = 'x86'
     payload_architecture = 'x64'
     minimum_windows_build = 19041
+    language = 'zh-CN'
     signing = 'unsigned-installer; test-signed-driver'
 }
 $manifest | Add-Member -NotePropertyName installer -NotePropertyValue $metadata -Force

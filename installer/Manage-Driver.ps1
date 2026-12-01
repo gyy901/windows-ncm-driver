@@ -1,4 +1,4 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param([ValidateSet('Install', 'Uninstall')][string]$Action = 'Install')
 $ErrorActionPreference = 'Stop'
 $app = Split-Path $PSScriptRoot -Parent
@@ -8,26 +8,52 @@ $stateFile = Join-Path $app 'driver-install-state.json'
 $logDir = Join-Path $app 'logs'
 New-Item -ItemType Directory -Force $logDir | Out-Null
 Start-Transcript -Path (Join-Path $logDir "$Action.log") -Append | Out-Null
-# An Inno child can inherit a PowerShell 7 module path from Actions. Select the
-# inbox Windows PowerShell modules explicitly; users need no PowerShell 7 install.
-$env:PSModulePath = "$PSHOME\Modules;$([Environment]::GetEnvironmentVariable('PSModulePath', 'Machine'))"
-foreach ($name in @('Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Security', 'Dism')) {
-    Import-Module (Join-Path $PSHOME "Modules/$name") -ErrorAction Stop
+$totalTimer = [Diagnostics.Stopwatch]::StartNew()
+$stageTimer = [Diagnostics.Stopwatch]::StartNew()
+$stage = 'Startup'
+function Set-DriverStage([string]$Name) {
+    Write-Host "BEEONE_TIMING|$script:stage|$($script:stageTimer.ElapsedMilliseconds)"
+    $script:stage = $Name
+    $script:stageTimer.Restart()
+    Write-Host "BEEONE_STAGE|$Name"
 }
-Write-Host "Driver backend: PowerShell $($PSVersionTable.PSVersion), x64=$([Environment]::Is64BitProcess)"
+Write-Host 'BEEONE_STAGE|Startup'
 $pnputil = Join-Path $env:windir 'System32/pnputil.exe'
 $added = @()
 $before = $null
 $state = $null
 if (Test-Path $stateFile) { $state = Get-Content $stateFile -Raw | ConvertFrom-Json }
 
+function Get-StorePackage([string]$PublishedInf, [string]$ExpectedHash) {
+    if ($PublishedInf -notmatch '^oem\d+\.inf$') { throw 'Invalid recorded OEM INF name' }
+    $publishedPath = Join-Path $env:windir "INF/$PublishedInf"
+    if (-not (Test-Path $publishedPath)) { return }
+    if ((Get-FileHash $publishedPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $ExpectedHash) {
+        throw 'Published INF identity differs from the recorded package; refusing removal'
+    }
+    $buffer = [Text.StringBuilder]::new(32768)
+    $required = [uint32]0
+    if (-not [BeeOne.DriverStore]::SetupGetInfDriverStoreLocationW($publishedPath, [IntPtr]::Zero, $null, $buffer, $buffer.Capacity, [ref]$required)) {
+        throw [ComponentModel.Win32Exception]::new([Runtime.InteropServices.Marshal]::GetLastWin32Error())
+    }
+    $original = $buffer.ToString()
+    if ((Split-Path $original -Leaf) -ine 'UsbNcmSample.inf' -or
+        (Get-FileHash $original -Algorithm SHA256).Hash.ToLowerInvariant() -ne $ExpectedHash) {
+        throw 'Driver Store identity differs from the recorded package; refusing removal'
+    }
+    [pscustomobject]@{ Driver = $PublishedInf; OriginalFileName = $original }
+}
 function Find-Package {
-    $hash = (Get-FileHash $inf -Algorithm SHA256).Hash
-    @(Get-WindowsDriver -Online -All | Where-Object {
-        (Split-Path $_.OriginalFileName -Leaf) -ieq 'UsbNcmSample.inf' -and
-        (Test-Path $_.OriginalFileName) -and
-        (Get-FileHash $_.OriginalFileName -Algorithm SHA256).Hash -eq $hash
-    })
+    $file = Get-Item $inf
+    $hash = (Get-FileHash $inf -Algorithm SHA256).Hash.ToLowerInvariant()
+    # OEM copies are byte-identical. Filter by size before hashing; resolve only
+    # matches through SetupAPI, without initializing DISM or enumerating inbox drivers.
+    foreach ($candidate in Get-ChildItem (Join-Path $env:windir 'INF') -Filter 'oem*.inf' -File) {
+        if ($candidate.Name -match '^oem\d+\.inf$' -and $candidate.Length -eq $file.Length -and
+            (Get-FileHash $candidate.FullName -Algorithm SHA256).Hash.ToLowerInvariant() -eq $hash) {
+            Get-StorePackage $candidate.Name $hash
+        }
+    }
 }
 function Remove-Certificates($entries) {
     foreach ($entry in $entries) {
@@ -43,37 +69,55 @@ function Invoke-PnpUtil([string[]]$Arguments) {
     return $code
 }
 function Remove-OwnedPackage($entry) {
-    if ($entry.published_inf -notmatch '^oem\d+\.inf$') { throw 'Invalid recorded OEM INF name' }
-    $driver = @(Get-WindowsDriver -Online -All | Where-Object { $_.Driver -eq $entry.published_inf })
-    if ($driver.Count -eq 0) { return 0 }
-    if ((Split-Path $driver[0].OriginalFileName -Leaf) -ine 'UsbNcmSample.inf' -or
-        (Get-FileHash $driver[0].OriginalFileName -Algorithm SHA256).Hash.ToLowerInvariant() -ne $entry.inf_sha256) {
-        throw 'Driver Store identity differs from the recorded package; refusing removal'
-    }
+    $driver = Get-StorePackage $entry.published_inf $entry.inf_sha256
+    if (-not $driver) { return 0 }
     $result = Invoke-PnpUtil -Arguments @('/delete-driver', $entry.published_inf, '/uninstall')
-    if (@(Get-WindowsDriver -Online -All | Where-Object { $_.Driver -eq $entry.published_inf }).Count -ne 0) {
+    if (Test-Path (Join-Path $env:windir "INF/$($entry.published_inf)")) {
         throw 'Driver package still present after removal'
     }
     return $result
 }
 
 try {
+    # An Inno child can inherit a PowerShell 7 module path from Actions. Select the
+    # inbox Windows PowerShell modules explicitly; users need no PowerShell 7 install.
+    $env:PSModulePath = "$PSHOME\Modules;$([Environment]::GetEnvironmentVariable('PSModulePath', 'Machine'))"
+    foreach ($name in @('Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Security')) {
+        Import-Module (Join-Path $PSHOME "Modules/$name") -ErrorAction Stop
+    }
+    Write-Host "Driver backend: PowerShell $($PSVersionTable.PSVersion), x64=$([Environment]::Is64BitProcess)"
+    Add-Type -TypeDefinition @'
+using System;
+using System.Text;
+using System.Runtime.InteropServices;
+namespace BeeOne {
+    public static class DriverStore {
+        [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        public static extern bool SetupGetInfDriverStoreLocationW(string fileName,
+            IntPtr alternatePlatformInfo, string localeName, StringBuilder returnBuffer,
+            uint returnBufferSize, out uint requiredSize);
+    }
+}
+'@
     if (-not [Environment]::Is64BitProcess -or [Environment]::OSVersion.Version.Build -lt 19041) {
         throw 'Windows 10 build 19041 or later, x64 PowerShell, is required'
     }
     if ($Action -eq 'Uninstall') {
+        Set-DriverStage 'RemoveDriver'
         if (-not $state) {
             Write-Host 'No ownership record: preserving all Driver Store packages and certificate trust'
-            Stop-Transcript | Out-Null
             exit 0
         }
         foreach ($entry in $state.owned_packages) {
             $result = Remove-OwnedPackage $entry
             if ($result -eq 3010) { $code = 3010 }
         }
+        Set-DriverStage 'RemoveCertificates'
         Remove-Certificates $state.added_certificates
         Write-Host 'Driver removal verified; pre-existing packages and certificates preserved'
     } else {
+        Set-DriverStage 'ValidatePayload'
         # Validate the embedded payload before making any system changes.
         $manifest = Get-Content (Join-Path $payload 'manifest.json') -Raw | ConvertFrom-Json
         foreach ($file in $manifest.files) {
@@ -83,7 +127,9 @@ try {
                 throw "Payload integrity check failed: $($file.path)"
             }
         }
+        Set-DriverStage 'FindExisting'
         $before = @(Find-Package)
+        Set-DriverStage 'TrustCertificate'
         $added = @()
         if ($state) { $added = @($state.added_certificates) }
         foreach ($file in Get-ChildItem (Join-Path $payload 'ncm-reference/certificates') -Filter '*.cer') {
@@ -100,7 +146,9 @@ try {
                 } finally { $store.Close() }
             }
         }
+        Set-DriverStage 'InstallDriver'
         $code = Invoke-PnpUtil -Arguments @('/add-driver', $inf, '/install')
+        Set-DriverStage 'VerifyDriver'
         $packages = @(Find-Package)
         if ($packages.Count -ne 1) { throw "Expected one verified Driver Store package, got $($packages.Count)" }
         $owned = $before.Count -eq 0 -or ($state -and $packages[0].Driver -in @($state.owned_packages.published_inf))
@@ -110,6 +158,7 @@ try {
         if ($owned -and $packages[0].Driver -notin $ownedPackages.published_inf) {
             $ownedPackages += [pscustomobject]@{ published_inf = $packages[0].Driver; inf_sha256 = $infHash }
         }
+        Set-DriverStage 'SaveState'
         [ordered]@{
             commit = $manifest.commit
             published_inf = $packages[0].Driver
@@ -125,7 +174,7 @@ try {
         } | ConvertTo-Json -Depth 6 | Set-Content $stateFile -Encoding UTF8
         Write-Host "Driver Store verified: $($packages[0].Driver). Hardware binding requires a matching device."
     }
-    Stop-Transcript | Out-Null
+    Set-DriverStage 'Complete'
     if ($code -eq 3010) { exit 3010 }
     exit 0
 } catch {
@@ -143,6 +192,9 @@ try {
         $previous = @(); if ($state) { $previous = @($state.added_certificates | ForEach-Object { "$($_.store)/$($_.thumbprint)" }) }
         if ($rollbackOk) { Remove-Certificates @($added | Where-Object { "$($_.store)/$($_.thumbprint)" -notin $previous }) }
     }
-    Stop-Transcript | Out-Null
     exit 1
+} finally {
+    Write-Host "BEEONE_TIMING|$stage|$($stageTimer.ElapsedMilliseconds)"
+    Write-Host "BEEONE_TOTAL_MS|$($totalTimer.ElapsedMilliseconds)"
+    Stop-Transcript | Out-Null
 }

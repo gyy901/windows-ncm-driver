@@ -17,3 +17,5 @@
 发布完整性测试：`python -m unittest discover -s tests -p 'test_*.py' -v`。运行顺序、端到端验证及硬件测试见 [测试规范](../docs/testing/README.md)。
 
 打包脚本的签名验收仅在临时 GitHub Actions runner 执行：暂时将本轮公开测试证书加入 LocalMachine Root，用 SignTool 验证 SYS/CAT 签名和 catalog 成员关系，finally 删除本次新增证书。独立公开下载复验脚本可以直接在本机运行，不导入证书、不读取云凭证。
+
+安装验收还检查默认 `zhcn` 语言、Inno 日志实际收到的全部阶段和后端耗时。`action-timings.json` 保存每次 EXE 运行时间；`legacy-scan-timing.json` 保存同机一次旧 DISM 全扫描基线。耗时用于诊断，不设依赖 runner 性能的固定门槛。

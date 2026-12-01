@@ -59,3 +59,7 @@ python3 scripts/verify_public_release.py --manifest-url 'https://tooljvip.oss-cn
 ## 证据位置
 
 诊断 artifact 的 `installer-local/` 与 `installer-oss/` 保存 Inno 安装日志、拒绝路径日志、两次安装状态 JSON、驱动 transcript、卸载日志和结果 JSON。Job Summary 提供 ZIP/EXE 的最新及版本下载链接。
+
+## 安装等待与中文回归（2026-12-01）
+
+本轮追加：在英语 Windows runner 不传 `/LANG`，检查安装日志 `language=zhcn`；检查 Inno 实际接收到 Startup、ValidatePayload、FindExisting、TrustCertificate、InstallDriver、VerifyDriver、SaveState、Complete 全部阶段，检查后端 `BEEONE_TIMING`/`BEEONE_TOTAL_MS`。`action-timings.json` 记录安装/卸载实际耗时，`legacy-scan-timing.json` 记录同 runner 一次旧全驱动枚举开销。耗时比较不能代表用户硬件。继续覆盖无同意拒绝、重复安装、身份不匹配拒绝卸载、预存资源保留与 OSS 下载复测。

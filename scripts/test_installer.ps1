@@ -15,11 +15,22 @@ if (Test-Path $installDir) { throw 'Expected a clean installation directory' }
 $base = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=`"$installDir`"")
 $state = $null
 $success = $false
+$script:durations = @()
+# One independent legacy scan provides a same-runner baseline. The installer
+# itself must not use this servicing-based full-system enumeration anymore.
+if ($TestConsentFailure) {
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    $legacyCount = @(Get-WindowsDriver -Online -All).Count
+    [ordered]@{ operation = 'legacy-full-driver-scan'; count = $legacyCount; elapsed_ms = $timer.ElapsedMilliseconds } |
+        ConvertTo-Json | Set-Content "$evidence/legacy-scan-timing.json" -Encoding UTF8
+}
 function Run-Setup([string]$Path, [string[]]$Arguments) {
     Write-Host "Executing: $Path $($Arguments -join ' ')"
+    $timer = [Diagnostics.Stopwatch]::StartNew()
     $process = Start-Process $Path -ArgumentList $Arguments -PassThru
     if (-not $process.WaitForExit(180000)) { Stop-Process -Id $process.Id -Force; throw 'Installer process timed out' }
     $process.Refresh()
+    $script:durations += [pscustomobject]@{ executable = (Split-Path $Path -Leaf); arguments = $Arguments; elapsed_ms = $timer.ElapsedMilliseconds; exit_code = $process.ExitCode }
     return $process.ExitCode
 }
 try {
@@ -39,6 +50,13 @@ try {
         foreach ($cert in $state.added_certificates) {
             if (-not (Test-Path "Cert:\LocalMachine\$($cert.store)\$($cert.thumbprint)")) { throw 'Selected certificate trust not present' }
         }
+        $setupLog = Get-Content "$evidence/install-$attempt.log" -Raw
+        if ($setupLog -notmatch 'language=zhcn') { throw 'Installer did not default to Simplified Chinese' }
+        foreach ($stageName in @('Startup', 'ValidatePayload', 'FindExisting', 'TrustCertificate', 'InstallDriver', 'VerifyDriver', 'SaveState', 'Complete')) {
+            if ($setupLog -notmatch "BEEONE_STAGE\|$stageName") { throw "Installer did not receive live stage: $stageName" }
+        }
+        $transcript = Get-Content "$installDir/logs/Install.log" -Raw
+        if ($transcript -notmatch 'BEEONE_TOTAL_MS\|\d+' -or $transcript -notmatch 'BEEONE_TIMING\|FindExisting\|\d+') { throw 'Backend timing evidence missing' }
         Copy-Item "$installDir/driver-install-state.json" "$evidence/install-state-$attempt.json"
         Write-Host "Attempt $attempt verified: $($state.published_inf), commit $($state.commit)"
     }
@@ -106,5 +124,6 @@ try {
         ConvertTo-Json | Set-Content "$evidence/result.json" -Encoding UTF8
     Write-Host 'Actual EXE install, reinstall, Driver Store, uninstall and certificate cleanup verified'
 } finally {
+    $script:durations | ConvertTo-Json -Depth 5 | Set-Content "$evidence/action-timings.json" -Encoding UTF8
     if (-not $success -and (Test-Path "$installDir/logs")) { Copy-Item "$installDir/logs" "$evidence/failure-driver-logs" -Recurse -Force }
 }
