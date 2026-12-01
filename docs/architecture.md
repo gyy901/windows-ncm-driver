@@ -26,7 +26,7 @@
 - GitHub Actions Windows runner，用于远程编译、测试和后续签名流程。
 - 阿里云 OSS，用于保存构建产物和测试分发文件。
 
-GitHub Actions 和 OSS 是 `docs/design.md` 中确定的构建发布方向，目前尚未形成仓库内 workflow。
+GitHub Actions 和 OSS 是 `docs/design.md` 中确定的构建发布方向，workflow 位于 `.github/workflows/windows-10-2004-ncm.yml`，目标 SDK 固定为 `10.0.19041.0`，OSS region 固定为杭州 `cn-hangzhou`。
 
 ## 四、系统与发布链路
 
@@ -63,6 +63,9 @@ windows-ncm-driver/
 │   ├── README.md                     源代码目录说明
 │   └── beeone-detector/              BEEONE PnP/USB 探测工具
 ├── tests/                            项目测试代码
+├── scripts/                          构建打包与 OSS 发布脚本
+├── .github/
+│   └── workflows/                    Windows 10 2004 构建发布 workflow
 └── docs/
     ├── README.md                     文档目录说明
     ├── architecture.md               本文档：架构、边界和目录结构
@@ -131,3 +134,4 @@ BeeOne 需求与设备事实
 - 参考代码目录不纳入本项目构建入口，避免把上游 Visual Studio 工程和 DMF 依赖误接入本项目。
 - 若后续需要复用上游实现，应先在 `docs/plan/` 记录许可证、代码边界、适配点和测试策略。
 - OSS 只保存构建产物，不作为源代码或驱动依赖的事实来源。
+- workflow 的 runner 是 Windows Server 2022；Windows 10 2004 通过 SDK/WDK 目标版本表达，不把 runner 宿主版本当作驱动目标版本。

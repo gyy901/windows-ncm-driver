@@ -22,3 +22,16 @@ ctest --test-dir build -C Release --output-on-failure
 
 当前工作环境不是 Windows，无法代替真实 BEEONE 硬件完成插拔验证；该项应在有目标硬件的 Windows 机器上执行并补充测试记录。
 
+## GitHub Actions 编译与 OSS 端到端验证
+
+工作流文件为 `.github/workflows/windows-10-2004-ncm.yml`，支持 `push` 到 `main` 和手动 `workflow_dispatch`。它使用 `windows-2022` runner，并将 `WindowsTargetPlatformVersion` 固定为 `10.0.19041.0`，同时检查 WDK、构建 Microsoft NCM 参考 solution，再打包 BEEONE 探测器和 NCM 驱动产物。
+
+发布前需要在 GitHub 仓库 Secrets 配置：
+
+- `ALIBABA_CLOUD_ACCESS_KEY_ID`
+- `ALIBABA_CLOUD_ACCESS_KEY_SECRET`
+- `ALIBABA_CLOUD_OSS_BUCKET`
+- `ALIBABA_CLOUD_OSS_REGION`，值为 `cn-hangzhou`
+
+成功后，workflow 会把版本化压缩包和 `latest` 压缩包上传到杭州 OSS，设置公开读 ACL，并完整下载 `latest` URL 校验 HTTP 200 和 SHA-256。Job Summary 会输出公开下载链接和 manifest 链接。
+
