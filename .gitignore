@@ -1,0 +1,29 @@
+# 环境与凭证（不得入库）
+.env
+.env.*
+!.env.example
+testkey.md
+*.pem
+*.key
+
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+.venv/
+__pycache__/
+*.pyc
+.gradle/
+*.apk
+*.aab
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# 日志与临时文件
+*.log
+*.tmp
