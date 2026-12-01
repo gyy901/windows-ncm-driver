@@ -43,6 +43,16 @@ try {
         Write-Host "Attempt $attempt verified: $($state.published_inf), commit $($state.commit)"
     }
     Copy-Item "$installDir/logs" "$evidence/driver-logs" -Recurse
+    # A damaged ownership record must block removal, preserve files and fail.
+    $originalState = Get-Content "$installDir/driver-install-state.json" -Raw
+    $invalidState = $originalState | ConvertFrom-Json
+    $invalidState.owned_packages[0].inf_sha256 = ('0' * 64)
+    $invalidState | ConvertTo-Json -Depth 6 | Set-Content "$installDir/driver-install-state.json" -Encoding UTF8
+    try {
+        $code = Run-Setup -Path "$installDir/unins000.exe" -Arguments @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$evidence/uninstall-identity-rejected.log`"")
+        if ($code -eq 0 -or -not (Test-Path "$installDir/installer/Manage-Driver.ps1")) { throw 'Uninstaller did not preserve files on an ownership mismatch' }
+        $null = Get-WindowsDriver -Online -Driver $state.published_inf
+    } finally { $originalState | Set-Content "$installDir/driver-install-state.json" -Encoding UTF8 }
     $code = Run-Setup -Path "$installDir/unins000.exe" -Arguments @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$evidence/uninstall.log`"")
     if ($code -notin @(0, 3010)) { throw "Uninstaller failed: $code" }
     if (@(Get-WindowsDriver -Online -All | Where-Object { $_.Driver -eq $state.published_inf }).Count -ne 0) { throw 'Owned driver remained in Driver Store' }

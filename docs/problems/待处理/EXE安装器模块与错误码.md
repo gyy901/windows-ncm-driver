@@ -11,3 +11,5 @@
 ## 决策与处理
 
 重建 Windows PowerShell 模块搜索路径并显式加载系统 Utility/Management/Security/Dism 模块；记录版本及位数。使用 GetCustomSetupExitCode 对驱动动作失败返回非零，状态文件和 Driver Store 检查仍作为独立验收条件。无归属记录时卸载只移除应用文件，不猜测删除驱动或证书。升级继承自有包清单，失败尝试回滚新包及新证书。
+
+卸载动作失败时明确终止卸载进程并返回非零，防止 Inno 吞掉事件异常后删除诊断文件。CI 故意修改归属哈希验证卸载拒绝、Driver Store 和文件保留，再恢复记录完成正常卸载。

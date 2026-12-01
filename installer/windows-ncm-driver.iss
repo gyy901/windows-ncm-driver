@@ -51,6 +51,9 @@ var
   RestartNeeded: Boolean;
   DriverFailed: Boolean;
 
+procedure ExitProcess(ExitCode: Cardinal);
+  external 'ExitProcess@kernel32.dll stdcall';
+
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
@@ -99,5 +102,14 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
     if not RunDriverAction('Uninstall') then
-      RaiseException('Driver removal failed. Files were retained for diagnosis. See the installation logs.');
+    begin
+      SuppressibleMsgBox('Driver removal failed. Files were retained for diagnosis. See the installation logs.', mbError, MB_OK, IDOK);
+      { Stop before Inno removes files; event exceptions alone are not a reliable exit status. }
+      ExitProcess(1);
+    end;
+end;
+
+function UninstallNeedRestart: Boolean;
+begin
+  Result := RestartNeeded;
 end;
