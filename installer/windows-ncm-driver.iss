@@ -30,6 +30,7 @@ UninstallDisplayName=BeeOne NCM Host Driver (Test Build)
 CloseApplications=no
 RestartApplications=no
 SetupLogging=yes
+UsePreviousTasks=no
 
 [Tasks]
 Name: "trusttestcert"; Description: "Trust this build's test certificate on this test machine (required for this test build)"; Flags: unchecked

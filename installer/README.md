@@ -10,4 +10,4 @@
 
 安装位置默认 Program Files 下的 `BeeOne NCM Test Driver`；`logs/` 保存执行日志，`driver-install-state.json` 保存提交、OEM INF、证书归属和 Driver Store 验证结果。卸载前先验证包归属，不使用 `/force`；不删除预先存在的相同包及证书。真实硬件加载和联网仍须另行验证。
 
-CI 使用 [`test_installer.ps1`](../scripts/test_installer.ps1) 实际执行无同意拒绝、安装、重复安装、卸载与证书清理；再下载 OSS EXE 重测。证据保存在诊断 artifact。
+CI 使用 [`test_installer.ps1`](../scripts/test_installer.ps1) 实际执行无同意拒绝、安装、重复安装、归属哈希不匹配拒绝卸载、正常卸载与证书清理，并独立预置同一驱动和证书，检查安装后卸载会保留这些外部资源；再下载 OSS EXE 重测。证据保存在诊断 artifact。升级时继承自有 OEM INF 清单，证书信任任务每次都需要重新选择。

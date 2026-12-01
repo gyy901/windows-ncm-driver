@@ -60,8 +60,49 @@ try {
         if (Test-Path "Cert:\LocalMachine\$($cert.store)\$($cert.thumbprint)") { throw 'Owned test certificate remained after uninstall' }
     }
     if (Test-Path "$installDir/installer/Manage-Driver.ps1") { throw 'Installed payload remained after uninstall' }
+    if ($TestConsentFailure) {
+        # Independently stage the same package first: the EXE must preserve it.
+        $source = Join-Path (Split-Path $PSScriptRoot -Parent) 'dist/stage'
+        $externalTrust = @()
+        $externalState = $null
+        try {
+            foreach ($file in Get-ChildItem "$source/ncm-reference/certificates" -Filter '*.cer') {
+                $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($file.FullName)
+                foreach ($storeName in @('Root', 'TrustedPublisher')) {
+                    $store = [System.Security.Cryptography.X509Certificates.X509Store]::new($storeName, 'LocalMachine')
+                    $store.Open('ReadWrite')
+                    try {
+                        if ($store.Certificates.Find('FindByThumbprint', $certificate.Thumbprint, $false).Count -eq 0) {
+                            $store.Add($certificate)
+                            $externalTrust += "Cert:\LocalMachine\$storeName\$($certificate.Thumbprint)"
+                        }
+                    } finally { $store.Close() }
+                }
+            }
+            & "$env:windir/System32/pnputil.exe" /add-driver "$source/ncm-reference/UsbNcmSample/UsbNcmSample.inf"
+            if ($LASTEXITCODE -notin @(0, 3010)) { throw 'Pre-existing package staging failed' }
+            $code = Run-Setup -Path $Installer -Arguments ($base + @('/TASKS=trusttestcert', "/LOG=`"$evidence/preexisting-install.log`""))
+            if ($code -notin @(0, 3010)) { throw 'Install over a pre-existing package failed' }
+            $externalState = Get-Content "$installDir/driver-install-state.json" -Raw | ConvertFrom-Json
+            if ($externalState.driver_owned -or @($externalState.added_certificates).Count -ne 0 -or @($externalState.owned_packages).Count -ne 0) {
+                throw 'Installer claimed ownership of a pre-existing package or trust'
+            }
+            Copy-Item "$installDir/driver-install-state.json" "$evidence/preexisting-state.json"
+            $code = Run-Setup -Path "$installDir/unins000.exe" -Arguments @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=`"$evidence/preexisting-uninstall.log`"" )
+            if ($code -notin @(0, 3010)) { throw 'Pre-existing package uninstall failed' }
+            $null = Get-WindowsDriver -Online -Driver $externalState.published_inf
+            foreach ($path in $externalTrust) { if (-not (Test-Path $path)) { throw 'Pre-existing certificate was removed' } }
+            Write-Host 'Pre-existing Driver Store package and certificate trust preserved'
+        } finally {
+            if ($externalState) {
+                & "$env:windir/System32/pnputil.exe" /delete-driver $externalState.published_inf /uninstall
+                if ($LASTEXITCODE -notin @(0, 3010)) { throw 'External test fixture cleanup failed' }
+            }
+            foreach ($path in $externalTrust) { if (Test-Path $path) { Remove-Item $path -Force } }
+        }
+    }
     $success = $true
-    [ordered]@{ installer = (Split-Path $Installer -Leaf); sha256 = (Get-FileHash $Installer -Algorithm SHA256).Hash.ToLowerInvariant(); commit = $state.commit; published_inf = $state.published_inf; installed_twice = $true; uninstall_verified = $true; certificate_cleanup_verified = $true; hardware_binding_verified = $false } |
+    [ordered]@{ installer = (Split-Path $Installer -Leaf); sha256 = (Get-FileHash $Installer -Algorithm SHA256).Hash.ToLowerInvariant(); commit = $state.commit; published_inf = $state.published_inf; installed_twice = $true; ownership_mismatch_rejected = $true; preexisting_resources_verified = [bool]$TestConsentFailure; uninstall_verified = $true; certificate_cleanup_verified = $true; hardware_binding_verified = $false } |
         ConvertTo-Json | Set-Content "$evidence/result.json" -Encoding UTF8
     Write-Host 'Actual EXE install, reinstall, Driver Store, uninstall and certificate cleanup verified'
 } finally {

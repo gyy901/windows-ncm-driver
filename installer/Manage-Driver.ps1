@@ -103,7 +103,7 @@ try {
         $code = Invoke-PnpUtil -Arguments @('/add-driver', $inf, '/install')
         $packages = @(Find-Package)
         if ($packages.Count -ne 1) { throw "Expected one verified Driver Store package, got $($packages.Count)" }
-        $owned = $before.Count -eq 0 -or ($state -and $state.driver_owned)
+        $owned = $before.Count -eq 0 -or ($state -and $packages[0].Driver -in @($state.owned_packages.published_inf))
         $ownedPackages = @()
         if ($state) { $ownedPackages = @($state.owned_packages) }
         $infHash = (Get-FileHash $inf -Algorithm SHA256).Hash.ToLowerInvariant()
