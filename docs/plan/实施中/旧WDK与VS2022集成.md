@@ -17,3 +17,7 @@
 
 - 来源为 runner 诊断 artifact 内微软 Toolset.props、WindowsDriver.*.props。
 - 验收要求正确的内核 CL 参数、19041 头文件/库路径、KMDF 1.31/NetAdapterCx 2.0 绑定，以及完整包和 OSS 匿名下载。
+
+## 打包校验与签名补充决策
+
+DPVerifierTask 的 native DLL 加载失败属于集成问题，不代表 INF 已通过。设置 SkipPackageVerification 仅替换该 MSBuild 适配器，构建后使用已安装的 InfVerif.exe 显式校验生成 INF，退出码非零仍阻止发布。SHA256 必须通过 Host 工程的 DriverSign item definition 元数据设置。CLI 校验日志、签名匹配检查均纳入验收。

@@ -33,6 +33,9 @@ if ($dmfCommit -ne '38829d0d112d390835f556997d1cc526e0294364') { throw "Unexpect
 $hostInf = Join-Path $source 'host/UsbNcmSample.inf'
 $text = [System.IO.File]::ReadAllText($hostInf).Replace('CatalogFile=UsbNcmFnSample.cat', 'CatalogFile=UsbNcmSample.cat')
 [System.IO.File]::WriteAllText($hostInf, $text, [System.Text.Encoding]::Unicode)
+$hostProject = Join-Path $source 'projects/host/host.vcxproj'
+$text = [System.IO.File]::ReadAllText($hostProject).Replace('</Project>', '<ItemDefinitionGroup><DriverSign><FileDigestAlgorithm>SHA256</FileDigestAlgorithm></DriverSign></ItemDefinitionGroup></Project>')
+[System.IO.File]::WriteAllText($hostProject, $text, [System.Text.Encoding]::UTF8)
 
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $vs = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
@@ -47,7 +50,7 @@ $properties = @(
     "/p:WindowsTargetPlatformMinVersion=$version", '/p:TargetVersion=Windows10',
     '/p:WDKBuildFolder=10.0.26100.0', "/p:WDKBinRoot=$kit/bin/10.0.26100.0", '/p:KmdfVersion=1.31', "/p:WDKContentRoot=$kit/",
     '/p:NETADAPTER_VERSION_MAJOR=2', '/p:NETADAPTER_VERSION_MINOR=0',
-    '/p:DriverSignDigestAlgorithm=SHA256', '/p:FileDigestAlgorithm=SHA256', '/p:TreatWarningAsError=false'
+    '/p:SkipPackageVerification=true', '/p:TreatWarningAsError=false'
 )
 foreach ($project in @('host')) {
     $evaluated = & $msbuild "$source/projects/$project/$project.vcxproj" @properties "/p:SolutionDir=$source/" `
@@ -65,4 +68,12 @@ foreach ($project in @('host')) {
 & $msbuild "$source/usbncm.sln" @properties /m:2 /t:host /v:minimal `
     "/bl:$logDir/ncm.binlog" "/flp:logfile=$logDir/ncm.log;verbosity=normal"
 if ($LASTEXITCODE -ne 0) { throw "NCM MSBuild failed: $LASTEXITCODE" }
+$infVerifiers = @(Get-ChildItem "$kit/tools" -Recurse -Filter InfVerif.exe |
+    Where-Object { $_.FullName -match '[\\/]x64[\\/]' } | Sort-Object FullName)
+if ($infVerifiers.Count -eq 0) { throw 'InfVerif CLI was not found' }
+$infVerifier = $infVerifiers[0].FullName
+$generatedInf = Join-Path $source 'x64/Release/host/UsbNcmSample.inf'
+Write-Host "Explicit INF verification: $infVerifier $generatedInf"
+& $infVerifier /v $generatedInf 2>&1 | Tee-Object "$logDir/infverif.log"
+if ($LASTEXITCODE -ne 0) { throw "InfVerif validation failed: $LASTEXITCODE" }
 Get-ChildItem $source -Recurse -File -Include *.sys,*.inf,*.cat,*.cer | ForEach-Object { Write-Host $_.FullName }

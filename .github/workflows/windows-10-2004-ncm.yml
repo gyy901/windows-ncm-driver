@@ -112,6 +112,13 @@ jobs:
           "- Versioned manifest: $($result.versioned_manifest_url)" >> $env:GITHUB_STEP_SUMMARY
           "- SHA-256: ``$($result.sha256)``" >> $env:GITHUB_STEP_SUMMARY
 
+      - name: Verify public driver package end to end
+        shell: pwsh
+        run: |
+          $result = Get-Content dist/oss-publish-result.json | ConvertFrom-Json
+          python scripts/verify_public_release.py --manifest-url $result.manifest_url --expected-commit '${{ github.sha }}'
+          if ($LASTEXITCODE -ne 0) { throw 'Public driver package end-to-end verification failed' }
+
       - name: Upload build diagnostics
         if: always()
         uses: actions/upload-artifact@v4
