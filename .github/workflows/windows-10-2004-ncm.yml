@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 env:
-  WINDOWS_TARGET_PLATFORM_VERSION: 10.0.19041.0
+  WINDOWS_TOOLCHAIN_VERSION: 10.0.26100.0
+  WINDOWS_TARGET_PLATFORM_MIN_VERSION: 10.0.19041.0
   BUILD_CONFIGURATION: Release
   BUILD_PLATFORM: x64
 
@@ -39,12 +40,15 @@ jobs:
           "MSBUILD_EXE=$msbuild" >> $env:GITHUB_ENV
 
           $sdkRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
-          $sdkLib = Join-Path $sdkRoot "Lib\$env:WINDOWS_TARGET_PLATFORM_VERSION"
-          if (-not (Test-Path $sdkLib)) { throw "Windows SDK $env:WINDOWS_TARGET_PLATFORM_VERSION was not found at $sdkLib" }
+          $targetSdkLib = Join-Path $sdkRoot "Lib\$env:WINDOWS_TARGET_PLATFORM_MIN_VERSION"
+          if (-not (Test-Path $targetSdkLib)) { throw "Windows target SDK $env:WINDOWS_TARGET_PLATFORM_MIN_VERSION was not found at $targetSdkLib" }
+          $toolchainSdkLib = Join-Path $sdkRoot "Lib\$env:WINDOWS_TOOLCHAIN_VERSION"
+          if (-not (Test-Path $toolchainSdkLib)) { throw "Windows toolchain SDK $env:WINDOWS_TOOLCHAIN_VERSION was not found at $toolchainSdkLib" }
           $wdkTargets = Get-ChildItem (Join-Path $sdkRoot 'build') -Recurse -Filter 'WindowsDriver.Common.targets' -ErrorAction SilentlyContinue
           if (-not $wdkTargets) { throw 'Windows Driver Kit targets were not found on the runner.' }
           Write-Host "MSBuild: $msbuild"
-          Write-Host "Windows SDK: $sdkLib"
+          Write-Host "Windows target SDK/min version: $targetSdkLib"
+          Write-Host "Windows WDK toolchain SDK: $toolchainSdkLib"
           Write-Host "WDK targets: $($wdkTargets[0].FullName)"
           Write-Host "Runner OS: $([System.Environment]::OSVersion.VersionString)"
 
@@ -52,7 +56,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          cmake -S . -B build -A x64 -DBUILD_TESTING=ON
+          cmake -S . -B build -A x64 -DCMAKE_SYSTEM_VERSION=$env:WINDOWS_TARGET_PLATFORM_MIN_VERSION -DBUILD_TESTING=ON
           cmake --build build --config $env:BUILD_CONFIGURATION --parallel 2
           ctest --test-dir build -C $env:BUILD_CONFIGURATION --output-on-failure
 
@@ -64,8 +68,9 @@ jobs:
           & $env:MSBUILD_EXE $solution /m /t:Build `
             "/p:Configuration=$env:BUILD_CONFIGURATION" `
             "/p:Platform=$env:BUILD_PLATFORM" `
-            "/p:WindowsTargetPlatformVersion=$env:WINDOWS_TARGET_PLATFORM_VERSION" `
-            "/p:WindowsTargetPlatformMinVersion=$env:WINDOWS_TARGET_PLATFORM_VERSION" `
+            "/p:WindowsTargetPlatformVersion=$env:WINDOWS_TOOLCHAIN_VERSION" `
+            "/p:LatestTargetPlatformVersion=$env:WINDOWS_TOOLCHAIN_VERSION" `
+            "/p:WindowsTargetPlatformMinVersion=$env:WINDOWS_TARGET_PLATFORM_MIN_VERSION" `
             /p:TargetVersion=Windows10 `
             /v:minimal
 
@@ -78,7 +83,7 @@ jobs:
             -OutputDirectory $env:GITHUB_WORKSPACE/dist `
             -Configuration $env:BUILD_CONFIGURATION `
             -Platform $env:BUILD_PLATFORM `
-            -TargetPlatformVersion $env:WINDOWS_TARGET_PLATFORM_VERSION
+            -TargetPlatformVersion $env:WINDOWS_TARGET_PLATFORM_MIN_VERSION
 
       - name: Upload GitHub Actions artifact
         uses: actions/upload-artifact@v4

@@ -3,7 +3,7 @@
 ## 需求拆解
 
 1. 添加 GitHub Actions workflow，在 Windows runner 上构建当前项目的 BEEONE 探测器和 Microsoft NCM 参考 solution。
-2. 使用 Windows 10 2004 对应的 SDK 版本 `10.0.19041.0` 作为目标 Windows SDK/TargetPlatformVersion。
+2. 使用 runner 预装的 WDK/SDK `10.0.26100.0` 作为编译工具链，并把 `10.0.19041.0` 作为 Windows 10 2004 的最低目标版本。
 3. 执行 CMake/CTest，并执行 WDK/MSBuild 构建，保存可下载的构建产物。
 4. 将 NCM 驱动相关产物打包上传到阿里云 OSS 杭州地域（`cn-hangzhou`）。
 5. 为 OSS 对象设置公开读取权限，并输出稳定的 HTTPS 下载链接。
@@ -19,7 +19,7 @@
 
 ### 方案 B：使用固定 `windows-2022` runner，显式指定 SDK/WDK 目标版本（采用）
 
-- 优点：runner 镜像稳定，GitHub Windows 2022 镜像预装 Windows SDK `10.0.19041.0`，workflow 可以通过 `WindowsTargetPlatformVersion=10.0.19041.0` 固定 Windows 10 2004 目标。
+- 优点：runner 镜像稳定，GitHub Windows 2022 镜像预装 WDK/SDK `10.0.26100.0` 和 SDK `10.0.19041.0`，workflow 可以用最新 WDK 编译并通过 `WindowsTargetPlatformMinVersion=10.0.19041.0` 固定 Windows 10 2004 最低目标。
 - 缺点：runner 宿主是 Windows Server 2022，不是 Windows 10 2004；需要在日志中显式验证 SDK/WDK 路径和项目目标，避免误解。
 
 ### OSS 访问方案
@@ -30,7 +30,7 @@
 
 ## 最终决策
 
-采用方案 B。workflow 使用 `windows-2022`，固定 `WindowsTargetPlatformVersion=10.0.19041.0`，并在构建前检查该 SDK、MSBuild 和 WDK 可用。构建当前 Microsoft NCM 参考 solution（Host/Function 示例驱动）以及本项目 BEEONE 探测器；未来本项目独立 NCM 驱动工程接入后沿用同一发布链路。
+采用方案 B。workflow 使用 `windows-2022`，固定 WDK 编译工具链 `10.0.26100.0`，并以 `WindowsTargetPlatformMinVersion=10.0.19041.0` 和 CMake `CMAKE_SYSTEM_VERSION=10.0.19041.0` 表示 Windows 10 2004 兼容目标。构建当前 Microsoft NCM 参考 solution（Host/Function 示例驱动）以及本项目 BEEONE 探测器；未来本项目独立 NCM 驱动工程接入后沿用同一发布链路。
 
 OSS 使用杭州地域和公开对象 URL。workflow 通过 `workflow_dispatch` 支持手动触发，同时保留 `push` 触发；只有手动触发或主分支构建才执行 OSS 发布。
 
@@ -55,7 +55,7 @@ GitHub Actions 权限使用 `contents: read` 和 `actions: read`；不在 workfl
 ## 验收标准
 
 - workflow 能在 GitHub Actions 中成功运行。
-- 日志明确显示 SDK `10.0.19041.0`、MSBuild 和 WDK 检查结果。
+- 日志明确显示 WDK/SDK 工具链 `10.0.26100.0`、最低目标 `10.0.19041.0`、MSBuild 和 WDK 检查结果。
 - CMake/CTest 通过；NCM solution 生成 Host/Function 驱动产物。
 - OSS 对象上传成功，权限为公开读，HTTPS 链接返回 200。
 - 下载后的压缩包 SHA-256 与 workflow 生成值一致。

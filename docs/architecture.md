@@ -26,7 +26,7 @@
 - GitHub Actions Windows runner，用于远程编译、测试和后续签名流程。
 - 阿里云 OSS，用于保存构建产物和测试分发文件。
 
-GitHub Actions 和 OSS 是 `docs/design.md` 中确定的构建发布方向，workflow 位于 `.github/workflows/windows-10-2004-ncm.yml`，目标 SDK 固定为 `10.0.19041.0`，OSS region 固定为杭州 `cn-hangzhou`。
+GitHub Actions 和 OSS 是 `docs/design.md` 中确定的构建发布方向，workflow 位于 `.github/workflows/windows-10-2004-ncm.yml`，使用 WDK/SDK `10.0.26100.0` 编译，并将最低目标固定为 `10.0.19041.0`，OSS region 固定为杭州 `cn-hangzhou`。
 
 ## 四、系统与发布链路
 

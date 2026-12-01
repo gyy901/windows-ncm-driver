@@ -42,4 +42,4 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## 构建与发布方向
 
-本机为 macOS，Windows 驱动工具链通过 GitHub Actions 的 Windows runner 执行。workflow 将目标 SDK 固定为 Windows 10 version 2004 的 `10.0.19041.0`，构建完成后上传到阿里云 OSS 杭州地域并验证公开下载；Secrets 配置和验收步骤见 [`docs/testing/README.md`](docs/testing/README.md)。
+本机为 macOS，Windows 驱动工具链通过 GitHub Actions 的 Windows runner 执行。workflow 使用 WDK/SDK `10.0.26100.0` 编译，并将 Windows 10 version 2004 的最低目标固定为 `10.0.19041.0`，构建完成后上传到阿里云 OSS 杭州地域并验证公开下载；Secrets 配置和验收步骤见 [`docs/testing/README.md`](docs/testing/README.md)。

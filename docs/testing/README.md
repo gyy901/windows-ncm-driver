@@ -24,7 +24,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 ## GitHub Actions 编译与 OSS 端到端验证
 
-工作流文件为 `.github/workflows/windows-10-2004-ncm.yml`，支持 `push` 到 `main` 和手动 `workflow_dispatch`。它使用 `windows-2022` runner，并将 `WindowsTargetPlatformVersion` 固定为 `10.0.19041.0`，同时检查 WDK、构建 Microsoft NCM 参考 solution，再打包 BEEONE 探测器和 NCM 驱动产物。
+工作流文件为 `.github/workflows/windows-10-2004-ncm.yml`，支持 `push` 到 `main` 和手动 `workflow_dispatch`。它使用 `windows-2022` runner，使用 WDK/SDK `10.0.26100.0` 编译，并将 `WindowsTargetPlatformMinVersion` 和 CMake `CMAKE_SYSTEM_VERSION` 固定为 `10.0.19041.0`，同时检查 WDK、构建 Microsoft NCM 参考 solution，再打包 BEEONE 探测器和 NCM 驱动产物。
 
 发布前需要在 GitHub 仓库 Secrets 配置：
 
