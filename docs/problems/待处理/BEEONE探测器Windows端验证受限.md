@@ -16,5 +16,5 @@
 
 ## 最终决策
 
-采用方案 3。当前实现保留 `--all`、`--name` 和 `--verbose` 诊断入口，不对未知 VID/PID 做猜测性硬编码。下一轮在真实 Windows 环境补充编译、插拔和 JSON 解析记录；如失败，再根据实际 PnP 属性调整匹配或 USB 拓扑判定。
+已在 2026-12-01 通过 GitHub Actions Windows runner 完成原生 x64 Release 编译和 CTest，编译限制已解除。剩余问题仅为真实 Windows + BEEONE 硬件的插拔、PnP 枚举和 JSON 证据验证。当前实现保留 `--all`、`--name` 和 `--verbose`，不对未知 VID/PID 猜测性硬编码；后续根据真实 PnP 属性核验匹配及 USB 拓扑。
 

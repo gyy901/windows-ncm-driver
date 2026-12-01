@@ -9,7 +9,15 @@
 - `tests/`：跨平台文本匹配测试和发布完整性检查。
 - GitHub Actions：下载固定的 Microsoft NCM release_2004 与 DMF，使用 WDK 19041 头文件/库构建 x64 Release，打包 PC 所需的 Host 测试驱动、BEEONE 探测器，并发布阿里云 OSS。
 
-当前 macOS 工作环境已通过平台无关的 CTest；Windows 原生目标需要在安装 Windows SDK 的 Windows 环境中构建，真实 BEEONE 插拔验证尚未执行。
+## 已验证下载
+
+2026-12-01，[手动工作流 46571157078](https://github.com/gyy901/windows-ncm-driver/actions/runs/46571157078) 已完成编译、INF 与签名校验、OSS 发布，以及 runner/本机匿名下载验收。
+
+- [下载最新 Windows 10 2004 x64 Release 包](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/latest/windows-ncm-driver-windows10-2004-x64-Release.zip)
+- [公开 manifest 与 SHA-256](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/latest/manifest.json)
+- [端到端测试记录与固定版本链接](docs/testing/编译部署端到端验证.md)
+
+macOS 和 Windows runner 的 CTest 均通过，探测器 Windows 原生目标已成功编译；真实 BEEONE 插拔验证尚未执行。
 
 ## 构建与测试
 
@@ -39,6 +47,7 @@ ctest --test-dir build -C Release --output-on-failure
 - [参考代码说明](docs/references/README.md)
 - [GitHub Actions 工作流说明](.github/workflows/README.md)
 - [构建与发布脚本说明](scripts/README.md)
+- [已完成的编译部署计划](docs/plan/已完成/GitHub%20Actions编译部署.md)
 
 ## 构建与发布方向
 

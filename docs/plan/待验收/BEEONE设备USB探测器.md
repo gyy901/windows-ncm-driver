@@ -33,5 +33,5 @@ BEEONE 的 VID/PID、USB 类别和厂商驱动信息尚未提供，因此第一�
 
 ## 实施状态与验收
 
-实现已完成，代码位于 `src/beeone-detector/`，跨平台 CTest 已通过。当前计划进入待验收，剩余验收项是在 Windows + BEEONE 实物上完成原生编译、插入/拔出和 JSON 输出验证；限制记录见 `docs/problems/待处理/BEEONE探测器Windows端验证受限.md`。
+实现已完成，代码位于 `src/beeone-detector/`，跨平台 CTest 已通过。2026-12-01 已通过 GitHub Actions Windows 原生 x64 Release 编译和 CTest；计划保持待验收，剩余项为 Windows + BEEONE 实物插入/拔出和 JSON 输出验证，见 `docs/problems/待处理/BEEONE探测器Windows端验证受限.md`。
 

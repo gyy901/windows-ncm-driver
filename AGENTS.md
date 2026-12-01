@@ -1,8 +1,8 @@
 ## 项目简介：
-本项目用于在 Windows 10 上为 USB 连接的嵌入式设备 BeeOne 实现 NCM（Network Control Model）网卡驱动。当前已包含 C++17/CMake 编写的 BEEONE PnP/USB 只读探测器，并保留 Microsoft 的 NCM-Driver-for-Windows 离线参考快照。探测器使用 SetupAPI 枚举设备、使用 Config Manager 遍历设备父节点，输出设备身份和 USB 连接证据；后续通过 GitHub Actions Windows runner 编译，并将产物上传到阿里云 OSS。
+本项目用于在 Windows 10 上为 USB 连接的嵌入式设备 BeeOne 实现 NCM（Network Control Model）网卡驱动。当前包含 C++17/CMake 编写的 BEEONE PnP/USB 只读探测器、Microsoft NCM 离线参考快照，以及已验证的 GitHub Actions Windows 10 2004 Host 参考驱动编译与阿里云 OSS 公开发布流程。探测器使用 SetupAPI 和 Config Manager 输出设备身份与 USB 连接证据。CI 单独下载锁定的 release_2004/DMF，使用 19041 头文件/库、KMDF 1.31、NetAdapterCx 2.0；源码快照不被构建脚本覆盖。
 
 ## 项目进度
-项目处于积极开发阶段：BEEONE 探测器第一版和跨平台单元测试已完成，真实 Windows + BEEONE 插拔测试尚未执行。当前主要目标是拿到真实硬件，记录系统暴露的 PnP 属性和连接拓扑，再确定 VID/PID、NCM 描述符和驱动适配方案。
+项目处于积极开发阶段：探测器的跨平台测试、Windows 原生编译及参考 Host 驱动编译部署端到端验证已完成（运行 46571157078）。产物为测试签名参考驱动，OSS 桶实际位于上海。真实 Windows 10 2004 + BEEONE 的安装、加载、插拔和联网尚未执行；下一步记录硬件 ID、NCM 描述符及拓扑，确定适配和正式签名方案。Function 示例旧 WDF 依赖单独待处理，不参与当前发布。
 
 
 ## 项目目录说明

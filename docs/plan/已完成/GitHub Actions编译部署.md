@@ -1,5 +1,9 @@
 # GitHub Actions 编译部署 Windows 10 2004 NCM 驱动
 
+## 验收完成
+
+2026-12-01，[手动运行 46571157078](https://github.com/gyy901/windows-ncm-driver/actions/runs/46571157078) 成功，Host 编译、签名、打包、OSS 上传和 runner/本机匿名下载均通过。详细证据见 [测试记录](../../testing/编译部署端到端验证.md)。硬件加载和 BeeOne 适配不属于本轮编译部署验收。
+
 ## 2026-12-01 续作决策（取代下文旧工具链方案）
 
 ### 问题描述与背景

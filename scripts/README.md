@@ -11,3 +11,5 @@
 目标 Windows 10 version 2004 x64，固定 WDK/SDK `10.0.19041.0`。OSS 环境变量为 `ALIBABA_CLOUD_ACCESS_KEY_ID`、`ALIBABA_CLOUD_ACCESS_KEY_SECRET`、`ALIBABA_CLOUD_OSS_BUCKET`、`ALIBABA_CLOUD_OSS_REGION=cn-shanghai`，由 Secrets 注入。只设置发布对象的公开读，不修改桶 ACL。
 
 发布完整性测试：`python -m unittest discover -s tests -p 'test_*.py' -v`。运行顺序、端到端验证及硬件测试见 [测试规范](../docs/testing/README.md)。
+
+打包脚本的签名验收仅在临时 GitHub Actions runner 执行：暂时将本轮公开测试证书加入 LocalMachine Root，用 SignTool 验证 SYS/CAT 签名和 catalog 成员关系，finally 删除本次新增证书。独立公开下载复验脚本可以直接在本机运行，不导入证书、不读取云凭证。

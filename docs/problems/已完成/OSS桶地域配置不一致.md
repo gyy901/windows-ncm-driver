@@ -1,5 +1,9 @@
 # OSS 桶地域配置不一致
 
+## 关闭结论
+
+已通过 OSS API 确认 oss-cn-shanghai，修正 GitHub region Secret，运行 46571157078 发布成功；runner 与本机匿名下载、对象 public-read ACL 查询均通过。
+
 ## 现象
 
 运行 `46569827947` 的 Host 编译、INF VALID、SHA256 测试签名与打包均成功，首次实际 OSS 上传返回 HTTP 403 AccessDenied：要求使用 `oss-cn-shanghai.aliyuncs.com`。

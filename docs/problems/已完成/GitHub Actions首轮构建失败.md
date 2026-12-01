@@ -1,5 +1,9 @@
 # GitHub Actions 首轮构建失败
 
+## 关闭结论
+
+2026-12-01，运行 46571157078 完成真实编译、打包、OSS 发布和匿名下载验收。下方为首轮诊断历史；最终代码使用 release_2004、19041 头文件/库和显式 1.31/2.0 框架，具体见 [测试记录](../../testing/编译部署端到端验证.md)。
+
 ## 问题描述
 
 首次运行 `Build and publish Windows 10 2004 NCM` workflow 时，SDK/WDK 检查和 BEEONE 文本测试通过，但 Windows 原生构建失败，OSS 发布步骤因此被跳过。

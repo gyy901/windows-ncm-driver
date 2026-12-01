@@ -12,7 +12,7 @@
 - 已完成 `src/beeone-detector/` 第一版，实现 CMake 配置、设备属性探测、USB 父节点遍历、目录说明和文本匹配测试。
 - macOS 和 GitHub Windows runner 已通过平台无关 CTest；Windows runner 已编译 BEEONE 探测器，真实 BEEONE 插拔仍待硬件验证。
 - Microsoft NCM 参考代码及其 DMF 子模块已以浅层快照纳入 `docs/references/`。
-- BeeOne 独立驱动主体与正式签名仍待实现。CI 正在执行 Microsoft release_2004 Host 参考驱动构建、测试签名、打包、OSS 发布与匿名下载验收；Function 示例暂不构建。
+- 已通过手动 Actions 运行 46571157078 完成 release_2004 Host 编译、测试签名、打包、OSS 发布，以及 runner/本机匿名下载验收。BeeOne 独立驱动、正式签名与真实系统加载仍待实现；Function 示例暂不构建。
 
 ## 三、技术栈与运行环境
 

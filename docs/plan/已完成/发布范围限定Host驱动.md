@@ -1,5 +1,7 @@
 # 发布范围限定 Host 驱动
 
+已于 2026-12-01 完成：运行 46571157078 构建发布 Host，Function 未构建/发布，相关旧 WDF 问题继续保留。
+
 ## 问题描述与背景
 
 用户需要 Windows 10 2004 PC 通过 USB 连接 BeeOne 的 NCM 驱动。原计划顺带构建 Function 示例，但它是 Windows 设备端 USB Function 栈驱动，不用于 PC 连接 BeeOne。运行 `46568806253` 已成功编译 Host SYS；Function 的 19041 kusbfnclasslib.lib 依赖 `WdfFunctions_01015`，与当前 KMDF 1.31 头文件符号不一致。

@@ -12,4 +12,4 @@
 - `../src/`：项目自己的 C++ 源代码，当前包含 BEEONE USB/PnP 探测器。
 - `../tests/`：项目测试代码。
 
-Windows 驱动的构建、测试、签名和 OSS 上传流程尚在实施中；流程落地后应同步更新 `architecture.md` 和本目录说明。
+2026-12-01 已完成 Windows 10 2004 Host 参考驱动的 Actions 编译、测试签名、打包、OSS 发布和匿名下载验收，见 [测试记录](testing/编译部署端到端验证.md) 与 [实施报告](tracking/编译部署闭环验收.md)。真实 BeeOne 硬件适配、加载和联网仍待验收，Function 示例暂不构建。
