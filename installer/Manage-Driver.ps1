@@ -31,10 +31,12 @@ function Get-StorePackage([string]$PublishedInf, [string]$ExpectedHash) {
     if ((Get-FileHash $publishedPath -Algorithm SHA256).Hash.ToLowerInvariant() -ne $ExpectedHash) {
         throw 'Published INF identity differs from the recorded package; refusing removal'
     }
-    $buffer = [Text.StringBuilder]::new(32768)
+    # SetupAPI requires a MAX_PATH buffer, not a generic long-path buffer.
+    $buffer = [Text.StringBuilder]::new(260)
     $required = [uint32]0
     if (-not [BeeOne.DriverStore]::SetupGetInfDriverStoreLocationW($publishedPath, [IntPtr]::Zero, $null, $buffer, $buffer.Capacity, [ref]$required)) {
-        throw [ComponentModel.Win32Exception]::new([Runtime.InteropServices.Marshal]::GetLastWin32Error())
+        $errorCode = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
+        throw "SetupGetInfDriverStoreLocationW failed: Win32=$errorCode, required=$required, INF=$PublishedInf"
     }
     $original = $buffer.ToString()
     if ((Split-Path $original -Leaf) -ine 'UsbNcmSample.inf' -or
