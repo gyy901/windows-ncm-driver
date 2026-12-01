@@ -6,8 +6,7 @@ DMF commit: 38829d0d112d390835f556997d1cc526e0294364
 Framework target: KMDF 1.31 / NetAdapterCx 2.0
 
 ncm-reference/UsbNcmSample: Windows USB Host reference driver.
-ncm-reference/UsbNcmFnSample: Windows USB Function reference driver.
-Each package keeps its stamped INF, SYS and CAT together.
+The Host package keeps its stamped INF, SYS and CAT together.
 ncm-reference/certificates: public test signing certificates only.
 beeone-detector: read-only USB/PnP diagnostic executable.
 manifest.json: build provenance and SHA-256 for every packaged file.
@@ -22,6 +21,6 @@ configuration appropriate to your lab. Trust the supplied public test signing
 certificate in that test machine's Local Machine certificate stores as needed.
 Then install the Host package only if its INF matches your device, e.g.:
   pnputil /add-driver ncm-reference\UsbNcmSample\UsbNcmSample.inf /install
-Do not install the Function package on an ordinary USB Host PC.
+The unrelated Windows USB Function example is not built or distributed.
 
 The NCM and DMF MIT licenses are included in ncm-reference.

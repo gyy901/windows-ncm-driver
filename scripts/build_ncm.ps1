@@ -38,16 +38,31 @@ $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer
 $vs = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
 $msbuild = Join-Path $vs 'MSBuild/Current/Bin/MSBuild.exe'
 # VS2022 integration rules come from the preinstalled kit. All driver headers,
-# libraries and command-line tools below still target the installed 19041 kit.
+# libraries below still target the installed 19041 kit.
 if (-not (Test-Path "$kit/build/10.0.26100.0/WindowsDriver.Default.props")) { throw 'Missing VS2022 WDK integration rules' }
 Write-Host "MSBuild: $msbuild; SDK/WDK: $version; KMDF: 1.31; NetAdapterCx: 2.0"
-& $msbuild "$source/usbncm.sln" /m:2 /t:Build /p:Configuration=Release /p:Platform=x64 `
-    "/p:WindowsTargetPlatformVersion=$version" "/p:LatestTargetPlatformVersion=$version" `
-    "/p:WindowsTargetPlatformMinVersion=$version" /p:TargetVersion=Windows10 `
-    /p:WDKBuildFolder=10.0.26100.0 /p:KmdfVersion=1.31 `
-    "/p:WDKContentRoot=$kit\" `
-    /p:NETADAPTER_VERSION_MAJOR=2 /p:NETADAPTER_VERSION_MINOR=0 `
-    /p:DriverSignDigestAlgorithm=SHA256 /p:FileDigestAlgorithm=SHA256 `
-    /p:TreatWarningAsError=false /v:minimal "/bl:$logDir/ncm.binlog" "/flp:logfile=$logDir/ncm.log;verbosity=normal"
+$properties = @(
+    '/p:Configuration=Release', '/p:Platform=x64',
+    "/p:WindowsTargetPlatformVersion=$version", "/p:LatestTargetPlatformVersion=$version",
+    "/p:WindowsTargetPlatformMinVersion=$version", '/p:TargetVersion=Windows10',
+    '/p:WDKBuildFolder=10.0.26100.0', "/p:WDKBinRoot=$kit/bin/10.0.26100.0", '/p:KmdfVersion=1.31', "/p:WDKContentRoot=$kit/",
+    '/p:NETADAPTER_VERSION_MAJOR=2', '/p:NETADAPTER_VERSION_MINOR=0',
+    '/p:DriverSignDigestAlgorithm=SHA256', '/p:FileDigestAlgorithm=SHA256', '/p:TreatWarningAsError=false'
+)
+foreach ($project in @('host')) {
+    $evaluated = & $msbuild "$source/projects/$project/$project.vcxproj" @properties "/p:SolutionDir=$source/" `
+        /nologo /v:quiet /getProperty:WindowsTargetPlatformVersion,KmdfVersion,NETADAPTER_VERSION_MAJOR,NETADAPTER_VERSION_MINOR,NETADAPTER_INC_PATH,NETADAPTER_LIB_PATH,DDK_INC_PATH
+    if ($LASTEXITCODE -ne 0) { throw "Failed to evaluate $project framework properties" }
+    $evaluated | Set-Content "$logDir/$project-framework.json"
+    Write-Host ($evaluated -join "`n")
+    $p = ($evaluated -join "`n" | ConvertFrom-Json).Properties
+    if ($p.WindowsTargetPlatformVersion -ne $version -or $p.KmdfVersion -ne '1.31' -or
+        $p.NETADAPTER_VERSION_MAJOR -ne '2' -or $p.NETADAPTER_VERSION_MINOR -ne '0' -or
+        $p.NETADAPTER_INC_PATH -notmatch '19041.*adapter\\2\.0' -or $p.DDK_INC_PATH -notmatch '19041') {
+        throw "Unexpected evaluated Windows 2004 framework configuration: $project"
+    }
+}
+& $msbuild "$source/usbncm.sln" @properties /m:2 /t:host /v:minimal `
+    "/bl:$logDir/ncm.binlog" "/flp:logfile=$logDir/ncm.log;verbosity=normal"
 if ($LASTEXITCODE -ne 0) { throw "NCM MSBuild failed: $LASTEXITCODE" }
 Get-ChildItem $source -Recurse -File -Include *.sys,*.inf,*.cat,*.cer | ForEach-Object { Write-Host $_.FullName }

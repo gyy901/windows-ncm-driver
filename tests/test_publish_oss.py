@@ -1,5 +1,4 @@
 """Release integrity checks, without cloud credentials or uploads."""
-import contextlib
 import hashlib
 import http.server
 import importlib.util

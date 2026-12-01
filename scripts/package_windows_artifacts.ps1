@@ -35,7 +35,7 @@ Copy-Item $detectorPath (Join-Path $detectorDirectory "beeone-detector.exe")
 $ncmDirectory = Join-Path $stage "ncm-reference"
 New-Item -ItemType Directory -Force -Path $ncmDirectory | Out-Null
 $driverFiles = @()
-foreach ($name in @('UsbNcmSample', 'UsbNcmFnSample')) {
+foreach ($name in @('UsbNcmSample')) {
     $candidates = @(Get-ChildItem $referenceRoot -Recurse -File -Filter "$name.sys" |
         Where-Object { (Test-Path (Join-Path $_.DirectoryName "$name.inf")) -and (Test-Path (Join-Path $_.DirectoryName "$name.cat")) } |
         Sort-Object FullName)
@@ -51,6 +51,10 @@ foreach ($name in @('UsbNcmSample', 'UsbNcmFnSample')) {
     if ($infText -match '\$ARCH\$|\$KMDFVERSION\$' -or $infText -notmatch 'KmdfLibraryVersion\s*=\s*1\.31') {
         throw "INF was not stamped for KMDF 1.31: $name"
     }
+    if ($infText -notmatch '(?im)^DriverVer\s*=\s*\d' -or
+        $infText -notmatch "(?im)^CatalogFile\s*=\s*$name\.cat\s*$" -or $infText -notmatch 'NTamd64') {
+        throw "Invalid stamped x64 INF metadata: $name"
+    }
     Get-ChildItem $referenceRoot -Recurse -Filter "$name.pdb" | Select-Object -First 1 | Copy-Item -Destination $package
 }
 $certificates = @(Get-ChildItem $referenceRoot -Recurse -File -Filter '*.cer')
@@ -58,6 +62,16 @@ if ($certificates.Count -eq 0) { throw 'No public test signing certificate was g
 $certDir = Join-Path $ncmDirectory 'certificates'
 New-Item -ItemType Directory -Force $certDir | Out-Null
 $certificates | Copy-Item -Destination $certDir
+$thumbprints = @($certificates | ForEach-Object {
+    $certificate = [System.Security.Cryptography.X509Certificates.X509Certificate2]::new($_.FullName)
+    $certificate.Thumbprint
+})
+foreach ($file in $driverFiles | Where-Object { $_.Extension -in @('.sys', '.cat') }) {
+    $signature = Get-AuthenticodeSignature $file.FullName
+    if (-not $signature.SignerCertificate -or $signature.SignerCertificate.Thumbprint -notin $thumbprints -or
+        $signature.Status -eq 'HashMismatch') { throw "Missing or mismatched test signature: $($file.Name)" }
+    Write-Host "Test signature: $($file.Name) $($signature.Status) $($signature.SignerCertificate.Thumbprint)"
+}
 Copy-Item (Join-Path $referenceRoot 'LICENSE') (Join-Path $ncmDirectory 'LICENSE-NCM.txt')
 Copy-Item (Join-Path $referenceRoot 'dmf/LICENSE') (Join-Path $ncmDirectory 'LICENSE-DMF.txt')
 Copy-Item (Join-Path $root 'scripts/DRIVER-PACKAGE-README.txt') (Join-Path $stage 'README.txt')
