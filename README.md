@@ -14,7 +14,7 @@
 
 ## 已验证下载
 
-2026-12-01，[手动工作流 46576287905](https://github.com/gyy901/windows-ncm-driver/actions/runs/46576287905) 已完成编译、INF 与签名校验、EXE 安装/重复安装/卸载、OSS 发布和下载后重测，以及 runner/本机匿名下载验收。
+2026-12-01，[中文安装器回归 46582341677](https://github.com/gyy901/windows-ncm-driver/actions/runs/46582341677) 已完成编译、INF 与签名校验、EXE 安装/重复安装/卸载、OSS 发布和下载后重测，以及 runner/本机匿名下载验收。
 
 - [下载 Windows 10 2004 x64 EXE 安装程序](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/latest/windows-ncm-driver-windows10-2004-x64-Setup.exe)
 - [下载最新 Windows 10 2004 x64 Release 包](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/latest/windows-ncm-driver-windows10-2004-x64-Release.zip)

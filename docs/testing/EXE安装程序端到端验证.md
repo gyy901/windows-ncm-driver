@@ -63,3 +63,34 @@ python3 scripts/verify_public_release.py --manifest-url 'https://tooljvip.oss-cn
 ## 安装等待与中文回归（2026-12-01）
 
 本轮追加：在英语 Windows runner 不传 `/LANG`，检查安装日志 `language=zhcn`；检查 Inno 实际接收到 Startup、ValidatePayload、FindExisting、TrustCertificate、InstallDriver、VerifyDriver、SaveState、Complete 全部阶段，检查后端 `BEEONE_TIMING`/`BEEONE_TOTAL_MS`。`action-timings.json` 记录安装/卸载实际耗时，`legacy-scan-timing.json` 记录同 runner 一次旧全驱动枚举开销。耗时比较不能代表用户硬件。继续覆盖无同意拒绝、重复安装、身份不匹配拒绝卸载、预存资源保留与 OSS 下载复测。
+
+
+### 中文与等待修复验收结果
+
+[本轮运行 46582341677](https://github.com/gyy901/windows-ncm-driver/actions/runs/46582341677) 于 2026-12-01 13:25（北京时间）success，事件 push，提交 `c2d310484c9c00403e2142ddcade4d003084f422`。首两轮 46581461481 / 46581943901 在发布前发现并拦截了 SetupAPI 参数问题，详见 [问题记录](../problems/已完成/安装进度满后等待.md)。
+
+| 本轮验收项 | 结果 |
+| --- | --- |
+| Windows 编译、CTest、Python、签名、EXE 编译 | 全通过 |
+| 默认中文、全部阶段回调、阶段/总耗时日志 | 全通过，language=zhcn，无 /LANG 参数 |
+| 无同意拒绝、安装/重复安装、错误归属拒绝卸载 | 全通过 |
+| 自有资源清理、外部预存驱动和证书保留 | 全通过 |
+| OSS 下载 EXE 安装/重复安装/拒绝路径/卸载 | 全通过 |
+| runner 与本机公开下载 EXE/ZIP/manifest | 两套地址均 HTTP 200，提交、大小及哈希一致 |
+| 交互逐页截图、真实 BeeOne 加载联网 | 未执行 |
+
+| 耗时证据 | 毫秒 |
+| --- | ---: |
+| 同机旧 DISM 单次全扫描（649 项） | 21657 |
+| 新首次安装目标查询 / Driver Store 验证 | 21 / 67 |
+| 新首次安装 PnPUtil | 626 |
+| 新首次 / 重复安装 EXE 总耗时 | 7975 / 1626 |
+| 新正常卸载 EXE 总耗时 | 1163 |
+| OSS 下载首次 / 重复安装 EXE | 1954 / 1672 |
+| OSS 下载正常卸载 EXE | 1130 |
+
+旧成功运行的复制后后置等待为 36.287 s（本地）/26.492 s（OSS）；新流程对应 7.345 s /1.300 s。旧新为不同 runner 运行，不据此声称严格性能倍数。上述数据是无 BeeOne 的 CI 样本，现场连接设备后仍可能等待 Windows 更新设备。
+
+[本轮固定中文 EXE](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/c2d310484c9c00403e2142ddcade4d003084f422/46582341677-1/windows-ncm-driver-windows10-2004-x64-Setup.exe)：2455444 字节，SHA256 `fcf2ccadc414f189a28f8c3259c1bb5d0a4b9c61e9a48c9cd1f2c05a6aba90b9`。latest 已更新到本轮。manifest 语言为 zh-CN。诊断 artifact `ncm-build-diagnostics-46582341677` 保存 `installer-local/` 与 `installer-oss/` 下的全部日志、状态和耗时 JSON。
+
+本机复验：`python3 scripts/verify_public_release.py --manifest-url 'https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/latest/manifest.json' --expected-commit 'c2d310484c9c00403e2142ddcade4d003084f422'`。

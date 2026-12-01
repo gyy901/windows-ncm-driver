@@ -67,11 +67,11 @@ Get-Item -LiteralPath $InstallerPath | Select-Object FullName, Length
 $ActualHash
 ```
 
-作为已验收版本参考，2026-12-01 的 [运行 46576287905](https://github.com/gyy901/windows-ncm-driver/actions/runs/46576287905) 对应：
+作为已验收版本参考，2026-12-01 的 [运行 46582341677](https://github.com/gyy901/windows-ncm-driver/actions/runs/46582341677) 对应：
 
-- [固定版本 EXE](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/2414fdc4a6f79514012e974237ecf9bbe6aacf38/46576287905-1/windows-ncm-driver-windows10-2004-x64-Setup.exe)。
-- 大小：2454421 字节。
-- SHA-256：`332dcbb0696592f23235b476d58ac1d386e6afae2664e6ebc0d77268ab787a69`。
+- [固定版本 EXE](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/c2d310484c9c00403e2142ddcade4d003084f422/46582341677-1/windows-ncm-driver-windows10-2004-x64-Setup.exe)。
+- 大小：2455444 字节。
+- SHA-256：`fcf2ccadc414f189a28f8c3259c1bb5d0a4b9c61e9a48c9cd1f2c05a6aba90b9`。
 
 这组数值只对应上述固定版本，不应用于之后更新的 latest。
 
@@ -93,9 +93,9 @@ $ActualHash
 C:\Program Files\BeeOne NCM Test Driver
 ```
 
-4. 在任务选择页明确勾选 **Trust this build's test certificate on this test machine (required for this test build)**，然后继续安装。未勾选会被拒绝；每次安装都需要重新选择。
+4. 在任务选择页明确勾选 **在此测试机上信任本次构建的测试证书（测试版安装必选）**，然后继续安装。未勾选会被拒绝；每次安装都需要重新选择。
 5. 安装器会将本包的测试证书加入本机 Root/TrustedPublisher 存储，调用 PnPUtil 把驱动加入 Driver Store，并尝试更新匹配的设备。
-6. 等待向导完成，再按下一节检查结果。没有匹配设备时，也可能完成驱动入库；这不代表设备已经绑定。
+6. 默认向导为简体中文。文件复制后会显示滚动进度和具体驱动安装/验证阶段，耗时写入安装目录 `logs/Install.log`。等待向导完成，再按下一节检查结果。没有匹配设备时，也可能完成驱动入库；这不代表设备已经绑定。
 
 安装器不自动开启 Windows 测试签名模式、不修改 Secure Boot。加载测试驱动仍可能需要测试机的额外配置和重启，应由测试负责人根据实际设备错误及公司策略确认；不要把“已信任证书”等同于“内核一定允许加载”。
 
@@ -208,7 +208,7 @@ Ping 不通还可能与地址、路由、设备端服务或 ICMP 策略有关，
 
 - [项目仓库与 README](https://github.com/gyy901/windows-ncm-driver)。
 - [Actions 编译与发布入口](https://github.com/gyy901/windows-ncm-driver/actions/workflows/windows-10-2004-ncm.yml)。
-- [已通过的 EXE 端到端运行 46576287905](https://github.com/gyy901/windows-ncm-driver/actions/runs/46576287905)。
+- [已通过的 EXE 端到端运行 46582341677](https://github.com/gyy901/windows-ncm-driver/actions/runs/46582341677)。
 - [项目安装器说明](https://github.com/gyy901/windows-ncm-driver/tree/main/installer)。
 - [项目 EXE 端到端测试记录](https://github.com/gyy901/windows-ncm-driver/blob/main/docs/testing/EXE%E5%AE%89%E8%A3%85%E7%A8%8B%E5%BA%8F%E7%AB%AF%E5%88%B0%E7%AB%AF%E9%AA%8C%E8%AF%81.md)。
 - [GitHub：手动运行工作流](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)。

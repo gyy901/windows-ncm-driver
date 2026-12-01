@@ -6,3 +6,5 @@ Windows 10 2004 编译部署已完成：[主计划](GitHub%20Actions编译部署
 
 后续完成：[Windows EXE 安装程序](Windows可执行安装程序.md)。
 
+
+安装体验修复：[安装等待与中文界面](安装等待与中文界面.md)。

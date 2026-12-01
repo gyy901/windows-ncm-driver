@@ -41,3 +41,7 @@ CI 单独检出 [release_2004](https://github.com/microsoft/NCM-Driver-for-Windo
 - [PnPUtil 命令快照](pnputil-command-syntax.md)：2026-12-01 下载自 MicrosoftDocs/windows-driver-docs staging，[官方页面](https://learn.microsoft.com/windows-hardware/drivers/devtest/pnputil-command-syntax)。安装使用 add-driver/install，卸载使用 delete-driver/uninstall，不使用 force/reboot。
 - [Inno Setup 6.7.4 官方发布](https://github.com/jrsoftware/issrc/releases/tag/is-6_7_4)：编译器 EXE SHA256 固定为 a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c。
 - [Inno 事件和返回码](https://jrsoftware.org/ishelp/topic_scriptevents.htm)、[静默参数](https://jrsoftware.org/ishelp/topic_setupcmdline.htm)、[Windows 系统门槛](https://jrsoftware.org/ishelp/topic_setup_minversion.htm)。具体实现和验收以本仓库安装器及测试记录为准。
+
+- [SetupGetInfDriverStoreLocationW 原始文档快照](setupgetinfdriverstorelocationw.md)：2026-12-01 下载自 MicrosoftDocs/sdk-api docs 分支，[官方页面](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupgetinfdriverstorelocationw)。用于按 OEM INF 定位原始 Driver Store 包，注意 MAX_PATH 与两个保留参数必须为空指针。
+- [ExecAndLogOutput](https://jrsoftware.org/ishelp/topic_isxfunc_execandlogoutput.htm)、[语言配置](https://jrsoftware.org/inno-setup/documentation/topic_languagessection.htm)：Inno 后端阶段输出回调与默认中文配置；锁定简体中文翻译保存于 `installer/ChineseSimplified.isl`。
+- [PowerShell 类型转换规范](https://learn.microsoft.com/en-us/powershell/scripting/lang-spec/chapter-06)：字符串形参可能将 null 转为空字符串，P/Invoke 保留指针使用 IntPtr.Zero。
