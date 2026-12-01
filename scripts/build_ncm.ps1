@@ -14,8 +14,8 @@ if (-not (Test-Path "$kit/Include/$version/km/ntddk.h")) {
     $process = Start-Process $setup -ArgumentList '/quiet /norestart /features OptionId.WindowsDriverKitComplete' -Wait -PassThru
     if ($process.ExitCode -notin @(0, 3010)) { throw "WDK install failed: $($process.ExitCode)" }
 }
-foreach ($path in @("Include/$version/km/ntddk.h", 'Include/wdf/kmdf/1.31/wdf.h', "Include/$version/km/netcx/kmdf/2.0/netadaptercx.h")) {
-    if (-not (Test-Path (Join-Path $kit $path))) { Write-Host "Checking kit layout for $path" }
+foreach ($path in @("Include/$version/km/ntddk.h", 'Include/wdf/kmdf/1.31/wdf.h', "Include/$version/km/netcx/kmdf/adapter/2.0/netadaptercx.h")) {
+    if (-not (Test-Path (Join-Path $kit $path))) { throw "Missing WDK component: $path" }
 }
 Get-ChildItem "$kit/Include/$version/km/netcx" -Recurse -Filter netadaptercx.h | ForEach-Object { Write-Host $_.FullName }
 
@@ -37,11 +37,16 @@ $text = [System.IO.File]::ReadAllText($hostInf).Replace('CatalogFile=UsbNcmFnSam
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $vs = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
 $msbuild = Join-Path $vs 'MSBuild/Current/Bin/MSBuild.exe'
+Compress-Archive -Path "$kit/build/*" -DestinationPath "$logDir/wdk-build-files.zip"
+Get-ChildItem "$vs/MSBuild/Microsoft/VC" -Recurse -Filter Toolset.props |
+    Where-Object { $_.FullName -match 'WindowsKernelModeDriver10.0' } |
+    ForEach-Object { Write-Host $_.FullName; Get-Content $_.FullName | Write-Host }
 Write-Host "MSBuild: $msbuild; SDK/WDK: $version; KMDF: 1.31; NetAdapterCx: 2.0"
 & $msbuild "$source/usbncm.sln" /m:2 /t:Build /p:Configuration=Release /p:Platform=x64 `
     "/p:WindowsTargetPlatformVersion=$version" "/p:LatestTargetPlatformVersion=$version" `
     "/p:WindowsTargetPlatformMinVersion=$version" /p:TargetVersion=Windows10 `
     /p:KmdfLibraryVersion=1.31 /p:NetAdapterCxVersion=2.0 `
+    "/p:WDKContentRoot=$kit\" `
     /p:NetAdapterCxVersionMajor=2 /p:NetAdapterCxVersionMinor=0 `
     /p:DriverSignDigestAlgorithm=SHA256 /p:FileDigestAlgorithm=SHA256 `
     /p:TreatWarningAsError=false /v:minimal "/bl:$logDir/ncm.binlog" "/flp:logfile=$logDir/ncm.log;verbosity=normal"

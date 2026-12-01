@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import sys
 import tempfile
 import urllib.request
@@ -38,9 +39,9 @@ def upload_public(bucket, object_key: str, path: Path, content_type: str) -> str
     bucket.put_object_from_file(
         object_key,
         str(path),
-        headers={"Content-Type": content_type},
+        headers={"Content-Type": content_type, "x-oss-object-acl": oss2.OBJECT_ACL_PUBLIC_READ,
+                 "Cache-Control": "no-cache"},
     )
-    bucket.put_object_acl(object_key, oss2.OBJECT_ACL_PUBLIC_READ)
     return object_key
 
 
@@ -73,6 +74,15 @@ def main() -> int:
         raise RuntimeError(f"archive does not exist: {args.archive}")
     if not args.manifest.is_file():
         raise RuntimeError(f"manifest does not exist: {args.manifest}")
+    if not re.fullmatch(r"[0-9a-f]{40}", args.commit):
+        raise RuntimeError("commit must be a full Git SHA")
+
+    archive_hash = sha256(args.archive)
+    metadata = json.loads(args.manifest.read_text(encoding="utf-8-sig"))
+    for key, expected in {"commit": args.commit, "archive": args.archive.name,
+                          "sha256": archive_hash, "bytes": args.archive.stat().st_size}.items():
+        if metadata.get(key) != expected:
+            raise RuntimeError(f"release manifest does not match archive: {key}")
 
     bucket_name = required_env("ALIBABA_CLOUD_OSS_BUCKET")
     region = required_env("ALIBABA_CLOUD_OSS_REGION")
@@ -88,16 +98,23 @@ def main() -> int:
 
     auth = oss2.Auth(access_key_id, access_key_secret)
     bucket = oss2.Bucket(auth, f"https://oss-{region}.aliyuncs.com", bucket_name)
-    archive_hash = sha256(args.archive)
     archive_name = args.archive.name
-    versioned_key = f"windows-ncm-driver/releases/{args.commit}/{archive_name}"
+    run = os.environ.get("GITHUB_RUN_ID", "local")
+    attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "1")
+    if not re.fullmatch(r"[a-zA-Z0-9-]+", run) or not attempt.isdigit():
+        raise RuntimeError("invalid build run identity")
+    versioned_prefix = f"windows-ncm-driver/releases/{args.commit}/{run}-{attempt}"
+    versioned_key = f"{versioned_prefix}/{archive_name}"
     latest_key = f"windows-ncm-driver/releases/latest/{archive_name}"
     manifest_key = "windows-ncm-driver/releases/latest/manifest.json"
 
     upload_public(bucket, versioned_key, args.archive, "application/zip")
+    versioned_url = public_url(bucket_name, region, versioned_key)
+    verify_download(versioned_url, archive_hash)
     upload_public(bucket, latest_key, args.archive, "application/zip")
+    latest_url = public_url(bucket_name, region, latest_key)
+    downloaded_bytes = verify_download(latest_url, archive_hash)
 
-    metadata = json.loads(args.manifest.read_text(encoding="utf-8-sig"))
     metadata.update(
         {
             "archive": archive_name,
@@ -105,6 +122,8 @@ def main() -> int:
             "commit": args.commit,
             "versioned_download_url": public_url(bucket_name, region, versioned_key),
             "download_url": public_url(bucket_name, region, latest_key),
+            "workflow_run_id": run,
+            "workflow_run_attempt": attempt,
         }
     )
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".json", delete=False) as manifest_file:
@@ -112,19 +131,22 @@ def main() -> int:
         manifest_file.write("\n")
         manifest_path = Path(manifest_file.name)
     try:
+        upload_public(bucket, f"{versioned_prefix}/manifest.json", manifest_path, "application/json; charset=utf-8")
         upload_public(bucket, manifest_key, manifest_path, "application/json; charset=utf-8")
     finally:
         manifest_path.unlink(missing_ok=True)
 
-    latest_url = public_url(bucket_name, region, latest_key)
-    versioned_url = public_url(bucket_name, region, versioned_key)
-    downloaded_bytes = verify_download(latest_url, archive_hash)
+    for key in (manifest_key, f"{versioned_prefix}/manifest.json"):
+        with urllib.request.urlopen(public_url(bucket_name, region, key), timeout=60) as response:
+            if json.load(response) != metadata:
+                raise RuntimeError(f"public manifest mismatch: {key}")
     result = {
         "bucket": bucket_name,
         "region": region,
         "download_url": latest_url,
         "versioned_download_url": versioned_url,
         "manifest_url": public_url(bucket_name, region, manifest_key),
+        "versioned_manifest_url": public_url(bucket_name, region, f"{versioned_prefix}/manifest.json"),
         "sha256": archive_hash,
         "downloaded_bytes": downloaded_bytes,
         "public_download_verified": True,
