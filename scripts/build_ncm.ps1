@@ -37,17 +37,16 @@ $text = [System.IO.File]::ReadAllText($hostInf).Replace('CatalogFile=UsbNcmFnSam
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $vs = & $vswhere -latest -products * -requires Microsoft.Component.MSBuild -property installationPath
 $msbuild = Join-Path $vs 'MSBuild/Current/Bin/MSBuild.exe'
-Compress-Archive -Path "$kit/build/*" -DestinationPath "$logDir/wdk-build-files.zip"
-Get-ChildItem "$vs/MSBuild/Microsoft/VC" -Recurse -Filter Toolset.props |
-    Where-Object { $_.FullName -match 'WindowsKernelModeDriver10.0' } |
-    ForEach-Object { Write-Host $_.FullName; Get-Content $_.FullName | Write-Host }
+# VS2022 integration rules come from the preinstalled kit. All driver headers,
+# libraries and command-line tools below still target the installed 19041 kit.
+if (-not (Test-Path "$kit/build/10.0.26100.0/WindowsDriver.Default.props")) { throw 'Missing VS2022 WDK integration rules' }
 Write-Host "MSBuild: $msbuild; SDK/WDK: $version; KMDF: 1.31; NetAdapterCx: 2.0"
 & $msbuild "$source/usbncm.sln" /m:2 /t:Build /p:Configuration=Release /p:Platform=x64 `
     "/p:WindowsTargetPlatformVersion=$version" "/p:LatestTargetPlatformVersion=$version" `
     "/p:WindowsTargetPlatformMinVersion=$version" /p:TargetVersion=Windows10 `
-    /p:KmdfLibraryVersion=1.31 /p:NetAdapterCxVersion=2.0 `
+    /p:WDKBuildFolder=10.0.26100.0 /p:KmdfVersion=1.31 `
     "/p:WDKContentRoot=$kit\" `
-    /p:NetAdapterCxVersionMajor=2 /p:NetAdapterCxVersionMinor=0 `
+    /p:NETADAPTER_VERSION_MAJOR=2 /p:NETADAPTER_VERSION_MINOR=0 `
     /p:DriverSignDigestAlgorithm=SHA256 /p:FileDigestAlgorithm=SHA256 `
     /p:TreatWarningAsError=false /v:minimal "/bl:$logDir/ncm.binlog" "/flp:logfile=$logDir/ncm.log;verbosity=normal"
 if ($LASTEXITCODE -ne 0) { throw "NCM MSBuild failed: $LASTEXITCODE" }

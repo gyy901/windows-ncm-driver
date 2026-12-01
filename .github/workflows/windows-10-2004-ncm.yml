@@ -44,6 +44,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'CMake build failed' }
           ctest --test-dir build -C $env:BUILD_CONFIGURATION --output-on-failure
           if ($LASTEXITCODE -ne 0) { throw 'CTest failed' }
+          python -m unittest discover -s tests -p 'test_*.py' -v
+          if ($LASTEXITCODE -ne 0) { throw 'Release integrity tests failed' }
 
       - name: Build Microsoft NCM reference drivers
         shell: pwsh

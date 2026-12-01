@@ -1,0 +1,19 @@
+# 旧 WDK 与 VS2022 集成
+
+## 问题描述与背景
+
+运行 `46568027338`、`46568398075` 均成功安装 19041 头文件与库，但安装器不提供 VS2022 的旧版 MSBuild 集成。诊断 artifact 显示只有 `build/10.0.26100.0/` 含完整构建属性；VS2022 Toolset.props 按 WDKBuildFolder 导入规则，默认指向 19041 时无对应文件，导致内核配置被静默跳过。
+
+## 可选方案
+
+1. 安装 VS2019 整套工具链及旧扩展：匹配官方旧 WDK，下载和维护成本较高。
+2. VS2022 使用预装 26100 MSBuild 集成规则，头文件、库、工具仍显式取 19041，并固定真实框架属性：保留当前 runner，必须从日志和产物验证无新框架混入。
+
+## 最终决策
+
+先采用方案 2，设置 `WDKBuildFolder=10.0.26100.0`、`WindowsTargetPlatformVersion=10.0.19041.0`、`KmdfVersion=1.31`、`NETADAPTER_VERSION_MAJOR=2`、`NETADAPTER_VERSION_MINOR=0`。此前 NetAdapterCxVersion* 并非实际规则读取的属性，移除。若出现不可解决的规则不兼容再转方案 1。编译输出与 INF 必须验证 1.31/2.0 目标，不能仅凭工作流绿色宣称兼容。
+
+## 参考与验收
+
+- 来源为 runner 诊断 artifact 内微软 Toolset.props、WindowsDriver.*.props。
+- 验收要求正确的内核 CL 参数、19041 头文件/库路径、KMDF 1.31/NetAdapterCx 2.0 绑定，以及完整包和 OSS 匿名下载。
