@@ -1,5 +1,7 @@
 # Windows NCM Driver
 
+使用入口：[编译、下载、安装与验证 README 指南](docs/README-编译下载与安装指南.md)。
+
 本项目用于在 Windows 10 上为通过 USB 连接的嵌入式设备 BeeOne 实现 NCM（Network Control Model）网卡驱动，使用户无需手动安装专用驱动即可使用设备网络能力。当前仓库包含 Microsoft NCM 驱动参考快照，以及一个不修改系统状态的 Windows PnP/USB 设备探测器。
 
 ## 当前能力
