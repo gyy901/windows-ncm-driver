@@ -33,8 +33,9 @@ function Get-StorePackage([string]$PublishedInf, [string]$ExpectedHash) {
     }
     # SetupAPI requires a MAX_PATH buffer, not a generic long-path buffer.
     $buffer = [Text.StringBuilder]::new(260)
+    # Reserved PCWSTR must be a NULL pointer; PowerShell turns $null string arguments into empty strings.
     $required = [uint32]0
-    if (-not [BeeOne.DriverStore]::SetupGetInfDriverStoreLocationW($publishedPath, [IntPtr]::Zero, $null, $buffer, $buffer.Capacity, [ref]$required)) {
+    if (-not [BeeOne.DriverStore]::SetupGetInfDriverStoreLocationW($publishedPath, [IntPtr]::Zero, [IntPtr]::Zero, $buffer, $buffer.Capacity, [ref]$required)) {
         $errorCode = [Runtime.InteropServices.Marshal]::GetLastWin32Error()
         throw "SetupGetInfDriverStoreLocationW failed: Win32=$errorCode, required=$required, INF=$PublishedInf"
     }
@@ -97,7 +98,7 @@ namespace BeeOne {
         [DllImport("setupapi.dll", CharSet = CharSet.Unicode, SetLastError = true, ExactSpelling = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         public static extern bool SetupGetInfDriverStoreLocationW(string fileName,
-            IntPtr alternatePlatformInfo, string localeName, StringBuilder returnBuffer,
+            IntPtr alternatePlatformInfo, IntPtr localeName, StringBuilder returnBuffer,
             uint returnBufferSize, out uint requiredSize);
     }
 }
