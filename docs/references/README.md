@@ -36,6 +36,13 @@ CI 单独检出 [release_2004](https://github.com/microsoft/NCM-Driver-for-Windo
 
 上述文件来源为 MicrosoftDocs/windows-driver-docs 的 staging 分支；在线文档可能更新，运行版本以 CI 日志和发布 manifest 为准。
 
+## Windows 驱动包匹配规则
+
+- [HTML 页面快照](overview-of-the-driver-selection-process.html)：2026-12-02 从 [Microsoft Learn 原文](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/overview-of-the-driver-selection-process) 下载的页面响应。
+- [Markdown 原文快照](overview-of-the-driver-selection-process.md)：2026-12-02 从 [MicrosoftDocs/windows-driver-docs staging](https://raw.githubusercontent.com/MicrosoftDocs/windows-driver-docs/staging/windows-driver-docs-pr/install/overview-of-the-driver-selection-process.md) 下载的源文档，页面标注更新时间为 2023-03-23。
+
+该文档说明 Windows 如何依据总线报告的硬件 ID/兼容 ID、INF Models 区段的 TargetOSVersion 装饰、数字签名、匹配排名以及 INF DriverVer 的日期和版本选择驱动包。HTML 快照 SHA-256 为 `82bebffac1fc22beb4e974512e703dbc062adceaece88b66bcf9b72dac004bc5`；Markdown 快照 SHA-256 为 `c370472c4a47c4f0058c5a0298d7178c21a681543450fc08d06ab504ce7f36c5`。
+
 ## Windows 安装器参考
 
 - [PnPUtil 命令快照](pnputil-command-syntax.md)：2026-12-01 下载自 MicrosoftDocs/windows-driver-docs staging，[官方页面](https://learn.microsoft.com/windows-hardware/drivers/devtest/pnputil-command-syntax)。安装使用 add-driver/install，卸载使用 delete-driver/uninstall，不使用 force/reboot。
