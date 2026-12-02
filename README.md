@@ -24,6 +24,8 @@
 
 macOS 和 Windows runner 的 CTest 均通过，探测器 Windows 原生目标已成功编译；真实 BEEONE 插拔验证尚未执行。
 
+2026-12-02 真实测试反馈：安装包完成但 BeeOne 仍提示驱动未安装。当前发布 INF 只启用上游样例 `USB\MS_COMP_WINNCM` 匹配，正在等待真实设备 ID 和错误代码确认适配，见 [问题记录](docs/problems/待处理/BeeOne入库后设备未匹配.md)。
+
 ## 构建与测试
 
 Windows 环境需要 Visual Studio C++ 工具链和 Windows SDK：

@@ -1,0 +1,35 @@
+# BeeOne 入库后设备未匹配
+
+## 用户反馈
+
+2026-12-02，用户在真实 Windows 电脑运行最新 EXE，安装程序完成，Driver Store 看起来已有驱动；设备管理器中的 BeeOne 仍显示“这个设备的驱动程序未安装”。尚未取得设备管理器错误代码、硬件 ID、兼容 ID 和 Windows 具体版本。
+
+## 已核对的发布证据
+
+从 OSS latest manifest 取得固定版本 ZIP，验证 ZIP SHA256 后读取实际生成的 `ncm-reference/UsbNcmSample/UsbNcmSample.inf`：
+
+- 构建提交：`c2d310484c9c00403e2142ddcade4d003084f422`。
+- Actions：`46582341677`。
+- EXE SHA256：`fcf2ccadc414f189a28f8c3259c1bb5d0a4b9c61e9a48c9cd1f2c05a6aba90b9`。
+- 唯一启用的设备匹配项：`USB\MS_COMP_WINNCM`。
+- `USB\Class_02&SubClass_0d&Prot_00` 的上游示例匹配项仍为注释，未参与匹配。
+- 当前构建脚本修正 catalog 名和签名元数据，但没有加入 BeeOne 专用硬件匹配项。
+
+## 分析与未确认事项
+
+如果 BeeOne 的硬件 ID/兼容 ID 均不含 `USB\MS_COMP_WINNCM`，当前 INF 不会匹配该设备，即使包已成功入库。此路径符合反馈，但不能在缺少真实 ID 和错误代码时断言已经确认根因。
+
+安装/卸载和 Driver Store 验证不能替代真实设备的驱动选择、加载及通信。设备管理器中的“未安装”描述也必须与具体错误代码和 SetupAPI 安装记录一起判断，不直接归因于测试签名。
+
+## 下一步与关闭标准
+
+1. 获取失败设备的全部硬件 ID、兼容 ID、常规页错误代码、Windows 版本/build；复合设备应区分父设备与具体 USB 接口。
+2. 将其与已发布 INF 的 Models 匹配项逐项对照，必要时读取 `%windir%\INF\setupapi.dev.log` 中对应实例的记录。
+3. 确认设备实际暴露 NCM 功能后，按专项计划选择精确接口匹配或经验证的 NCM 类匹配；修改后重新生成 CAT、签名、打包和发布，不能让用户直接修改已签名包内 INF。
+4. 在同一台真实 Windows + BeeOne 上验证绑定的 OEM INF/SYS、设备错误代码、网卡与通信，才能关闭此问题。
+
+## 参考
+
+- [Microsoft：Code 28 与 INF 匹配排查](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/cm-prob-failed-install)
+- [Microsoft：驱动包选择过程](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/overview-of-the-driver-selection-process)
+- [Microsoft：USB 硬件与兼容 ID](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/standard-usb-identifiers)

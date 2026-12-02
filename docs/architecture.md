@@ -8,6 +8,8 @@
 
 ## 二、当前进度
 
+- 2026-12-02 用户首次反馈真实 Windows 安装后 BeeOne 仍提示驱动未安装；当前发布 INF 只有 `USB\MS_COMP_WINNCM` 样例匹配，真实 ID 和错误代码尚待采集。驱动入库验收没有覆盖设备匹配/加载，见 [问题记录](problems/待处理/BeeOne入库后设备未匹配.md)。
+
 - 产品目标已明确：Windows 10、USB 连接的 BeeOne 和免驱使用体验。
 - 已完成 `src/beeone-detector/` 第一版，实现 CMake 配置、设备属性探测、USB 父节点遍历、目录说明和文本匹配测试。
 - macOS 和 GitHub Windows runner 已通过平台无关 CTest；Windows runner 已编译 BEEONE 探测器，真实 BEEONE 插拔仍待硬件验证。
