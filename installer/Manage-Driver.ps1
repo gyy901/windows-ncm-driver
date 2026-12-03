@@ -167,6 +167,7 @@ namespace BeeOne {
         }
         Set-DriverStage 'SaveState'
         [ordered]@{
+            beeone_match_policy = $manifest.beeone_match_policy
             target = $manifest.target
             minimum_windows_build = $minimumBuild
             commit = $manifest.commit

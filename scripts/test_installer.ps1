@@ -11,6 +11,7 @@ if ($env:GITHUB_ACTIONS -ne 'true') { throw 'System-changing installer tests run
 $Installer = (Resolve-Path $Installer).Path
 New-Item -ItemType Directory -Force $EvidenceDirectory | Out-Null
 $evidence = (Resolve-Path $EvidenceDirectory).Path
+$devicePolicy = Get-Content (Join-Path $PSScriptRoot 'beeone-device.json') -Raw | ConvertFrom-Json
 $targetProfile = & (Join-Path $PSScriptRoot 'Get-DriverTarget.ps1') -Target $Target
 $installDir = Join-Path $env:ProgramFiles "BeeOne NCM Installer E2E $Target"
 if (Test-Path $installDir) { throw 'Expected a clean installation directory' }
@@ -47,6 +48,7 @@ try {
         $state = Get-Content "$installDir/driver-install-state.json" -Raw | ConvertFrom-Json
         if (-not $state.driver_store_verified -or -not $state.driver_owned -or $state.published_inf -notmatch '^oem\d+\.inf$') { throw 'Driver Store staging/ownership evidence missing' }
         if ($state.target -ne $Target -or $state.minimum_windows_build -ne $targetProfile.minimum_windows_build) { throw 'Installed target profile mismatch' }
+        if ($state.beeone_match_policy -ne $devicePolicy.revision) { throw 'Installed BeeOne match policy missing' }
         $installedInf = [System.IO.File]::ReadAllText($state.original_inf)
         if ($installedInf -notmatch ('(?im)^\[Standard\.' + [regex]::Escape($targetProfile.inf_models) + '\]\s*$')) { throw 'Installed INF target decoration mismatch' }
         if ($ExpectedCommit -and $state.commit -ne $ExpectedCommit) { throw 'Installed payload commit mismatch' }
@@ -54,6 +56,9 @@ try {
         if ((Get-FileHash $driver.OriginalFileName -Algorithm SHA256).Hash.ToLowerInvariant() -ne $state.inf_sha256) { throw 'Installed Driver Store INF hash mismatch' }
         foreach ($cert in $state.added_certificates) {
             if (-not (Test-Path "Cert:\LocalMachine\$($cert.store)\$($cert.thumbprint)")) { throw 'Selected certificate trust not present' }
+        }
+        foreach ($hardwareId in $devicePolicy.hardware_ids) {
+            if ($installedInf -notmatch ('(?im)^%BeeOne\.DeviceDesc%=UsbNcm_Device,' + [regex]::Escape($hardwareId) + '\s*$')) { throw 'Real Driver Store INF lacks measured BeeOne hardware ID' }
         }
         $uninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\' + $targetProfile.app_id.Substring(1) + '_is1'
         $registration = Get-ItemProperty $uninstallKey

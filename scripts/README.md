@@ -29,3 +29,10 @@
 - `verify_public_release.py --expected-target 22h2` 核对目标、内部 manifest、INF OS 限制及 EXE 门槛；默认 2004，并兼容旧版 2004 manifest。
 
 `DRIVER-PACKAGE-README.txt` 是模板，打包时替换目标系统及最低 build。`build/logs/target-profile.json` 记录实际目标；本轮验证见 [22H2 端到端记录](../docs/testing/Windows10-22H2构建端到端验证.md)。
+
+
+## BeeOne 实测硬件匹配
+
+`beeone-device.json` 为当前 0525/A4A1/0601 设备匹配策略；`prepare_ncm_inf.py` 在签名前注入精确 REV 硬件 ID、网卡名称、catalog 修正和目标 OS decoration，并在编译后核验允许列表，拒绝无 REV、猜 MI 或泛类扩展。`tests/fixtures/beeone-usb-0601.json` 是单 NCM 功能证据。manifest/state 记录策略版本；旧公开版本无该字段时仍可按历史逻辑复验。
+
+`capture_beeone_usb_macos.c` 是可选只读采集器，`xcrun clang scripts/capture_beeone_usb_macos.c -framework IOKit -framework CoreFoundation -o /tmp/beeone-usb-read` 后运行；只读缓存描述符，不打开/夺占/复位设备，不收集序列号。Mac 上采集不能替代 Windows 加载验收。

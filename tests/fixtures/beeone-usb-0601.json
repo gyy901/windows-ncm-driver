@@ -1,0 +1,15 @@
+{
+  "vid": 1317,
+  "pid": 42145,
+  "revision": 1537,
+  "device_class": 2,
+  "device_subclass": 0,
+  "device_protocol": 0,
+  "configuration_count": 1,
+  "configuration_hex": "09025e00020100c000080b0002020d00070904000001020d0004052400100105240600010d240f0500000000ea0500000006241a0001110705820310000909040100000a00010609040101020a0001060705810200020007050102000200",
+  "product": "BeeOne AI Device",
+  "manufacturer": "BeeOne",
+  "captured_at": "2026-12-03",
+  "capture_host": "macOS",
+  "capture_method": "IOUSBLib GetConfigurationDescriptorPtr (cached; no USBDeviceOpen or USBDeviceRequest)"
+}

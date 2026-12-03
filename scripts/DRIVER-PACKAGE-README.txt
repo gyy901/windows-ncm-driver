@@ -15,7 +15,7 @@ beeone-detector: read-only USB/PnP diagnostic executable.
 manifest.json: build provenance and SHA-256 for every packaged file.
 
 These are test-signed Microsoft reference drivers, not a Microsoft production
-signed BeeOne driver. Hardware IDs remain upstream sample IDs. Building and
+signed BeeOne driver. The INF includes measured BeeOne VID 0525/PID A4A1/revision 0601 and the upstream sample ID; see manifest beeone_hardware_ids. Building and
 public download have been tested independently from actual Windows 10 2004
 installation, loading and BeeOne network operation, which require hardware.
 

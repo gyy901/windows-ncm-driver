@@ -29,3 +29,8 @@
 - 真实 Windows + BeeOne 验证：选中目标 INF、设备状态正常、网卡存在、实际通信及插拔通过；云端无硬件时不能替代。
 - [Microsoft INF Models](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/inf-models-section)
 - [Microsoft USB 标识](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/standard-usb-identifiers)
+
+
+## 2026-12-03 决策更新
+
+已取得 macOS 直连设备的原始配置描述符，决策由方案 3 转为方案 1：对单一 NCM 功能设备加入 VID/PID/REV 精确匹配，不猜 MI、不开放通用类。细节见 [真机修复计划](../实施中/BeeOne真机USB匹配修复.md) 和 [测试证据](../../testing/BeeOne真机USB与匹配验证.md)。Windows 真实绑定和联网仍待验收，后续按实测结果继续处理。

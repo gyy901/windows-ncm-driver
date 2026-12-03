@@ -36,7 +36,7 @@
 
 macOS 和 Windows runner 的 CTest 均通过，探测器 Windows 原生目标已成功编译；真实 BEEONE 插拔验证尚未执行。
 
-2026-12-02 真实测试反馈：安装包完成但 BeeOne 仍提示驱动未安装。当前发布 INF 只启用上游样例 `USB\MS_COMP_WINNCM` 匹配，正在等待真实设备 ID 和错误代码确认适配，见 [问题记录](docs/problems/待处理/BeeOne入库后设备未匹配.md)。
+2026-12-02 真实测试反馈：安装包完成但 BeeOne 仍提示驱动未安装。当时发布 INF 只有上游样例 `USB\MS_COMP_WINNCM` 匹配。2026-12-03 已通过 Mac 真机采集 0525/A4A1/0601 和 NCM 描述符，加入精确 REV 匹配，Windows 真机错误码与绑定/联网结果仍待确认，见 [问题记录](docs/problems/待处理/BeeOne入库后设备未匹配.md)。
 
 ## 构建与测试
 
@@ -74,6 +74,8 @@ ctest --test-dir build -C Release --output-on-failure
 
 在 GitHub 仓库的 **Actions → Build and publish Windows 10 NCM (2004 and 22H2) → Run workflow** 手动触发。主分支代码推送也会触发，纯 Markdown 修改不触发。成功后 Job Summary 输出 OSS 的 latest、版本包和 manifest 公开下载链接，并且已经由工作流匿名下载校验。
 
-压缩包包含完整 Host 驱动目录（SYS/已处理 INF/CAT）、公开测试证书、许可证、探测器和文件哈希。产物为测试签名参考驱动，尚未针对 BeeOne 硬件 ID 适配；真实 Windows 10 2004 加载和联网仍需硬件验收。Windows USB Function 示例不用于 PC 接入 BeeOne，暂不构建发布。Secrets 配置和验收步骤见 [`docs/testing/README.md`](docs/testing/README.md)。
+压缩包包含完整 Host 驱动目录（SYS/已处理 INF/CAT）、公开测试证书、许可证、探测器和文件哈希。产物为测试签名参考驱动，已加入实测 BeeOne 0525/A4A1/0601 精确硬件匹配；真实 Windows 10 2004 加载和联网仍需硬件验收。Windows USB Function 示例不用于 PC 接入 BeeOne，暂不构建发布。Secrets 配置和验收步骤见 [`docs/testing/README.md`](docs/testing/README.md)。
 
 EXE 默认简体中文，复制后显示驱动阶段与滚动进度，阶段耗时写入安装目录 `logs/`。双击后经管理员提升，明确选择测试证书信任项才继续安装；不修改 Secure Boot 或自动开启测试模式。应用列表提供卸载入口，只清理自有包和新增证书，保留预先存在资源。EXE 本身未做正式 Authenticode 签名，Windows 可能显示未知发布者；当前面向专用测试机。
+
+当前真机适配包版本 1.0.1，实测身份、匹配范围、Windows ID 采集与验收步骤见 [BeeOne 真机 USB 与匹配验证](docs/testing/BeeOne真机USB与匹配验证.md)。Mac DHCP/ping 成功不等同 Windows 真机加载成功。

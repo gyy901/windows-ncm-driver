@@ -166,3 +166,8 @@ Actions 同一工作流以 2004/22h2 矩阵独立构建 Host 驱动与中文 EXE
 验收包括每目标完整安装/重复安装/卸载和资源保护、OSS 下载复测、目标与 INF 限制一致性。Windows Server runner 不等同真实 Windows 10 22H2；此改动不修改 BeeOne 硬件 ID 匹配逻辑。实际构建结果见 [22H2 端到端记录](testing/Windows10-22H2构建端到端验证.md)。
 
 2026-12-03，运行 47030315604 的 2004/22h2 两个 job 均成功，完整编译、EXE 安装卸载与 OSS 下载回归已通过；本机验证两套 manifest/EXE/ZIP 和真实 INF OS decoration，22H2 下载前缀已生效。
+
+
+## 十二、BeeOne 实测匹配
+
+2026-12-03 取得 Mac 直连设备公共 USB 描述符：0525/A4A1/0601、设备类 02/00/00、唯一 NCM IAD 与接口 0/1。Windows 构建输入由 `scripts/prepare_ncm_inf.py` 在签名前加入精确 REV 的整设备匹配，策略存于 `scripts/beeone-device.json`，脱敏证据存于 tests/fixtures。Host 同时管理 NCM 控制/数据接口，不开放通用类、不猜 MI。manifest/state 与公开复验核对策略。Mac 上 DHCP/ping 已通过；Windows 内核加载、联网及插拔仍按真机验收标准处理。

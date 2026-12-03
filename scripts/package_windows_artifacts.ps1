@@ -14,6 +14,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 
+$devicePolicy = Get-Content (Join-Path $PSScriptRoot 'beeone-device.json') -Raw | ConvertFrom-Json
 $targetProfile = & (Join-Path $PSScriptRoot 'Get-DriverTarget.ps1') -Target $Target
 if ($TargetPlatformVersion -ne $targetProfile.target_platform_version) { throw 'Target SDK differs from target profile' }
 $root = (Resolve-Path $RepositoryRoot).Path
@@ -115,6 +116,8 @@ $readme | Set-Content (Join-Path $stage 'README.txt') -Encoding UTF8
 $commit = (& git -C $root rev-parse HEAD).Trim()
 $manifest = [ordered]@{
     project = "windows-ncm-driver"
+    beeone_match_policy = $devicePolicy.revision
+    beeone_hardware_ids = @($devicePolicy.hardware_ids)
     target = $Target
     target_os = $targetProfile.target_os
     minimum_windows_build = $targetProfile.minimum_windows_build
@@ -152,6 +155,8 @@ $releaseManifest = [ordered]@{
     archive = $archiveName
     sha256 = $archiveHash
     bytes = (Get-Item $archivePath).Length
+    beeone_match_policy = $devicePolicy.revision
+    beeone_hardware_ids = @($devicePolicy.hardware_ids)
     target = $Target
     target_os = $targetProfile.target_os
     minimum_windows_build = $targetProfile.minimum_windows_build

@@ -17,4 +17,6 @@ CI 使用 [`test_installer.ps1`](../scripts/test_installer.ps1) 实际执行无�
 复制文件后以滚动进度显示实际驱动阶段，通过 `ExecAndLogOutput` 接收 PowerShell 的 `BEEONE_STAGE|阶段`，并把完整输出写入 Inno 日志。后端用 `%windir%/INF/oem*.inf` 大小/哈希筛选，再用 `SetupGetInfDriverStoreLocationW` 校验 Driver Store 原始 INF 名称和哈希，不再调用 DISM 全驱动枚举；卸载定点验证归属 OEM INF。`logs/Install.log`、`logs/Uninstall.log` 内的 `BEEONE_TIMING|阶段|毫秒` 和 `BEEONE_TOTAL_MS|毫秒` 用于定位慢步骤。PnPUtil 对匹配设备的真实安装仍可能需要等待，不伪造完成或强制中止。
 
 
-安装器目标由 `scripts/windows-targets.json` 提供，统一模板经 `build_installer.ps1 -Target 2004|22h2` 编译。22H2 EXE 最低 build 19045，独立 AppId 与默认 `BeeOne NCM Test Driver 22H2` 目录；2004 保留原 AppId/目录。中文标题与测试说明包含具体目标，通知模板在 build 目录生成，不修改源码模板。状态文件记录 target/最低 build；后端安装前再次检查系统门槛并拒绝跨目标状态。二者仍使用样例硬件 ID，构建目标不能替代 BeeOne 设备匹配适配。
+安装器目标由 `scripts/windows-targets.json` 提供，统一模板经 `build_installer.ps1 -Target 2004|22h2` 编译。22H2 EXE 最低 build 19045，独立 AppId 与默认 `BeeOne NCM Test Driver 22H2` 目录；2004 保留原 AppId/目录。中文标题与测试说明包含具体目标，通知模板在 build 目录生成，不修改源码模板。状态文件记录 target/最低 build；后端安装前再次检查系统门槛并拒绝跨目标状态。二者已按实测单 NCM 功能加入 0525/A4A1/0601 的精确 REV 匹配；Windows 真机加载和联网仍待验证。
+
+当前适配安装器版本 1.0.1，manifest 与安装状态记录 `beeone_match_policy`。匹配仅覆盖实测固件，不因安装程序完成就把 `hardware_binding_verified` 改为 true。

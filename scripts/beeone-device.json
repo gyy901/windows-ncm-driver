@@ -1,0 +1,18 @@
+{
+  "revision": "beeone-ncm-0601-v1",
+  "hardware_ids": [
+    "USB\\VID_0525&PID_A4A1&REV_0601"
+  ],
+  "display_name": "BeeOne USB NCM Network Adapter (Test)",
+  "observed_device": {
+    "vid": 1317,
+    "pid": 42145,
+    "revision": 1537,
+    "device_class": 2,
+    "device_subclass": 0,
+    "device_protocol": 0,
+    "configuration_count": 1
+  },
+  "binding": "single-ncm-function-device",
+  "descriptor_fixture": "tests/fixtures/beeone-usb-0601.json"
+}

@@ -11,6 +11,7 @@ import struct
 import urllib.request
 import zipfile
 
+from prepare_ncm_inf import load_device_policy, validate_inf
 from driver_targets import load_target, validate_target_metadata
 
 
@@ -74,6 +75,13 @@ def verify_package(data, manifest):
             require(re.search(r'^%Sample%\s*=\s*Standard,' + re.escape(profile['inf_models']) + r'\s*$', inf, re.M), 'Wrong INF Manufacturer target')
             if manifest['target'] == '22h2':
                 require(not re.search(r'^\[Standard\.NTamd64\]\s*$', inf, re.M), 'Unrestricted 22H2 Models section')
+        if 'beeone_match_policy' in manifest:
+            policy = load_device_policy()
+            require(manifest['beeone_match_policy'] == policy['revision'], 'Unexpected BeeOne match policy')
+            require(manifest['beeone_hardware_ids'] == policy['hardware_ids'], 'Unexpected BeeOne hardware IDs')
+            require(internal.get('beeone_match_policy') == manifest['beeone_match_policy'] and
+                    internal.get('beeone_hardware_ids') == manifest['beeone_hardware_ids'], 'Internal BeeOne match policy differs')
+            validate_inf(inf, manifest.get('target', '2004'))
         return len(expected)
 
 

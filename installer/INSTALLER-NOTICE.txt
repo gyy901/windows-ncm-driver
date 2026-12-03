@@ -2,7 +2,8 @@
 适用系统：Windows 10 @TARGET_LABEL@（内部版本 @MINIMUM_BUILD@）及以上，x64。
 
 本安装器将 Microsoft NCM Host 参考驱动加入 Windows 驱动存储，并请求 Windows 更新匹配设备。
-驱动使用上游示例硬件 ID；BeeOne 的设备绑定、加载和联网尚未经过真实硬件验证。
+驱动已加入实测 BeeOne 的硬件匹配（VID 0525、PID A4A1、REV 0601）。
+Windows 设备绑定、加载和联网仍需在实际 Windows 测试机上验证。
 
 这是测试签名驱动。继续安装前，请在下一页明确勾选测试证书信任任务。
 证书将加入此计算机的 Root（受信任根证书）和 TrustedPublisher（受信任发布者）存储。

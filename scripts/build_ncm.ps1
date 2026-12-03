@@ -33,15 +33,10 @@ git -C $source submodule update --init --depth 1
 if ($LASTEXITCODE -ne 0) { throw 'DMF checkout failed' }
 $dmfCommit = (& git -C "$source/dmf" rev-parse HEAD).Trim()
 if ($dmfCommit -ne $targetProfile.dmf_source_commit) { throw "Unexpected DMF revision: $dmfCommit" }
-# The upstream Host INF incorrectly shares the Function catalog name.
+# Add the measured BeeOne ID before StampInf/Inf2Cat/signing; the snapshot stays untouched.
 $hostInf = Join-Path $source 'host/UsbNcmSample.inf'
-$text = [System.IO.File]::ReadAllText($hostInf).Replace('CatalogFile=UsbNcmFnSample.cat', 'CatalogFile=UsbNcmSample.cat')
-if ($Target -eq '22h2') {
-    # Restrict this package to OS build 19045+, before StampInf/Inf2Cat/signing.
-    if ($text -notmatch 'NT\$ARCH\$') { throw 'Upstream INF Models template changed' }
-    $text = $text.Replace('NT$ARCH$', $targetProfile.inf_models.Replace('amd64', '$ARCH$'))
-}
-[System.IO.File]::WriteAllText($hostInf, $text, [System.Text.Encoding]::Unicode)
+& python (Join-Path $PSScriptRoot 'prepare_ncm_inf.py') --inf $hostInf --target $Target
+if ($LASTEXITCODE -ne 0) { throw 'BeeOne INF preparation failed' }
 $hostProject = Join-Path $source 'projects/host/host.vcxproj'
 $text = [regex]::Replace([System.IO.File]::ReadAllText($hostProject), '</Project>\s*$', '<ItemDefinitionGroup><DriverSign><FileDigestAlgorithm>SHA256</FileDigestAlgorithm></DriverSign></ItemDefinitionGroup></Project>')
 [System.IO.File]::WriteAllText($hostProject, $text, [System.Text.Encoding]::UTF8)
@@ -82,6 +77,8 @@ $infVerifiers = @(Get-ChildItem "$kit/tools" -Recurse -Filter InfVerif.exe |
 if ($infVerifiers.Count -eq 0) { throw 'InfVerif CLI was not found' }
 $infVerifier = $infVerifiers[0].FullName
 $generatedInf = Join-Path $source 'x64/Release/host/UsbNcmSample.inf'
+& python (Join-Path $PSScriptRoot 'prepare_ncm_inf.py') --validate --inf $generatedInf --target $Target
+if ($LASTEXITCODE -ne 0) { throw 'Built INF does not match measured BeeOne policy' }
 Write-Host "Explicit INF verification: $infVerifier $generatedInf"
 & $infVerifier /v $generatedInf 2>&1 | Tee-Object "$logDir/infverif.log"
 if ($LASTEXITCODE -ne 0) { throw "InfVerif validation failed: $LASTEXITCODE" }

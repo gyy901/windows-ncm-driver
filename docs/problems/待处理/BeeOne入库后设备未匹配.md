@@ -33,3 +33,10 @@
 - [Microsoft：Code 28 与 INF 匹配排查](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/cm-prob-failed-install)
 - [Microsoft：驱动包选择过程](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/overview-of-the-driver-selection-process)
 - [Microsoft：USB 硬件与兼容 ID](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/standard-usb-identifiers)
+
+
+## 2026-12-03 真机证据与修复进展
+
+本机 macOS 已连接真实 BeeOne：实测 VID/PID/REV=0525/A4A1/0601，设备类 02/00/00，唯一 NCM IAD 管理接口 0/1；NCM 驱动已加载，DHCP 与 ping 成功。此前 INF 缺少此精确硬件 ID，按方案加入 `USB\VID_0525&PID_A4A1&REV_0601`，不猜 MI 子节点、不开放通用 NCM 类。完整证据和本轮状态见 [真机 USB 与匹配验证](../../testing/BeeOne真机USB与匹配验证.md)。
+
+USB 身份已经取得；Windows 真实 PnP 兼容 ID、错误码、签名加载和联网仍待 Windows 测试机验证。代码匹配缺口修复后仍保持本问题待处理，按既定关闭标准完成实机验证后归档。

@@ -17,7 +17,7 @@ $notice = [System.IO.File]::ReadAllText((Join-Path $root 'installer/INSTALLER-NO
 $noticePath = Join-Path $root 'build/INSTALLER-NOTICE.txt'
 $notice.Replace('@TARGET_LABEL@', $targetProfile.version_label).Replace('@MINIMUM_BUILD@', [string]$targetProfile.minimum_windows_build) |
     Set-Content $noticePath -Encoding UTF8
-$definitions = @("/DPayloadDir=$dist/stage", "/DOutputDir=$dist", '/DBuildVersion=1.0.0',
+$definitions = @("/DPayloadDir=$dist/stage", "/DOutputDir=$dist", '/DBuildVersion=1.0.1',
     "/DTargetLabel=$($targetProfile.version_label)", "/DMinimumBuild=$($targetProfile.minimum_windows_build)",
     "/DTargetAppId=$($targetProfile.app_id)", "/DInstallDirectory=$($targetProfile.install_directory)",
     "/DOutputStem=$($targetProfile.artifact_stem)", "/DNoticeFile=$noticePath")

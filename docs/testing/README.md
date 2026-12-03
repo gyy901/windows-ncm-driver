@@ -73,3 +73,5 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 工作流矩阵的 `2004` 与 `22h2` 各自执行以上全流程；22H2 额外检查最低 build 19045、INF Models OS decoration、独立安装注册信息/状态和独立发布命名空间。目标配置源为 `scripts/windows-targets.json`，工具链 API 基线仍为 19041。本轮记录：[Windows 10 22H2 构建端到端验证](Windows10-22H2构建端到端验证.md)。Python 测试另覆盖跨目标串包和发布 manifest 隔离。
 
 2026-12-03 最新双目标回归已通过运行 [47030315604](https://github.com/gyy901/windows-ncm-driver/actions/runs/47030315604)，两目标的编译/安装卸载/OSS 下载均通过，详情见上述 22H2 记录。
+
+2026-12-03 真机适配新增 [BeeOne USB 与匹配验证](BeeOne真机USB与匹配验证.md)：Mac 实测描述符/DHCP/ping、精确 REV 绑定策略和 Windows PnP/错误码采集方法。Windows 真机绑定成功前保持待验收。

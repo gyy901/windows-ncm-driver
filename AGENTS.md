@@ -9,9 +9,11 @@ Windows EXE 安装程序及 OSS 分发已通过运行 46576287905 验收：管�
 
 安装等待与中文回归已通过运行 46582341677：安装后端去除 DISM 全系统枚举，采用 SetupAPI 目标包验证；向导默认简体中文并显示实际阶段与滚动进度，记录分阶段耗时。OSS 已更新，下载 EXE 安装/卸载与资源归属保护复验通过。真实 BeeOne 设备验证边界不变。
 
-2026-12-02 收到真实 Windows 测试反馈：最新 EXE 安装完成，用户观察 Driver Store 似已入库，但 BeeOne 在设备管理器仍提示驱动未安装。已核对 OSS 当前 INF 只匹配 USB\MS_COMP_WINNCM，通用 NCM 行仍为注释；尚缺真实硬件 ID、兼容 ID、错误代码和 Windows build，不能确认设备不匹配或加载失败的具体原因。后续按待决策计划取得证据再适配，不猜测 VID/PID 或强绑复合设备父节点。
+2026-12-02 收到真实 Windows 测试反馈：最新 EXE 安装完成，用户观察 Driver Store 似已入库，但 BeeOne 在设备管理器仍提示驱动未安装。已核对当时 OSS INF 只匹配 USB\MS_COMP_WINNCM，通用 NCM 行仍为注释；尚缺真实硬件 ID、兼容 ID、错误代码和 Windows build，不能确认设备不匹配或加载失败的具体原因。后续按待决策计划取得证据再适配，不猜测 VID/PID 或强绑复合设备父节点。
 
 2026-12-03 新增 Windows 10 22H2 x64 构建目标：Actions matrix 保留 2004 并独立构建 22h2，二者共享 19041 API/框架与锁定源码。22H2 INF/EXE 最低 build 19045，AppId/安装目录与 OSS 命名空间独立；已通过运行 47030315604 的双目标编译、安装卸载、资源归属保护、OSS 发布和下载后重测，本机匿名下载与真实 INF OS 限制复验通过；结果见 docs/testing/Windows10-22H2构建端到端验证.md。构建目标不替代 BeeOne 硬件 ID 适配。
+
+2026-12-03 真机直连 Mac 采集：BeeOne VID/PID/REV=0525/A4A1/0601，设备 class=02/00/00，唯一 NCM IAD 管理接口 0/1，Mac 驱动、DHCP/ping 已通过。构建在签名前加入精确 USB\VID_0525&PID_A4A1&REV_0601，保留 2004/22H2 OS 限制；EXE 版本 1.0.1。Windows PnP ID、错误码、实际绑定和联网仍需真机验证，问题不提前关闭。
 
 ## 项目目录说明
 
