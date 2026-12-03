@@ -12,7 +12,7 @@
 
 1. 打开 [Windows NCM Driver 仓库](https://github.com/gyy901/windows-ncm-driver)。需要使用对仓库有写权限的 GitHub 账号。
 2. 进入 [Actions 工作流页面](https://github.com/gyy901/windows-ncm-driver/actions/workflows/windows-10-2004-ncm.yml)。
-3. 选择 **Build and publish Windows 10 2004 NCM**，点击 **Run workflow**。
+3. 选择 **Build and publish Windows 10 NCM (2004 and 22H2)**，点击 **Run workflow**。
 4. 分支选择 **main**，再点击 **Run workflow**。
 5. 打开本次运行，等待整个工作流显示绿色 **Success**。
 6. 在运行页的 **Summary → Public OSS download** 查看安装程序、ZIP 和 manifest 链接。
@@ -218,3 +218,10 @@ Ping 不通还可能与地址、路由、设备端服务或 ICMP 策略有关，
 - [Microsoft NCM 上游 release_2004](https://github.com/microsoft/NCM-Driver-for-Windows/tree/release_2004)。
 
 维护说明：本文依据项目安装器、发布脚本和实际运行记录编写，更新于 2026-12-01。后续版本的提交、大小和哈希以对应发布 manifest 为准。
+
+
+## Windows 10 22H2 构建目标
+
+Actions 一次运行分别生成 2004 与 22h2 两套 x64 ZIP/中文 EXE，Job Summary 按目标提供地址。22H2 最低 build 19045，独立默认目录 `BeeOne NCM Test Driver 22H2`；2004 的原下载地址和目录保留。两目标均使用 19041 API 基线；不将 22H2 构建成功视为 BeeOne 设备已匹配或已联网。
+
+22H2 发布位置为 `https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/`；最终下载地址与是否验收成功以 [22H2 测试记录](testing/Windows10-22H2构建端到端验证.md) 为准。公开复验时增加 `--expected-target 22h2` 并使用该目录的 manifest。历史 2004 固定版本链接保持有效。

@@ -8,11 +8,14 @@ param(
 
     [string]$Configuration = "Release",
     [string]$Platform = "x64",
-    [string]$TargetPlatformVersion = "10.0.19041.0"
+    [string]$TargetPlatformVersion = "10.0.19041.0",
+    [ValidateSet('2004', '22h2')][string]$Target = '2004'
 )
 
 $ErrorActionPreference = "Stop"
 
+$targetProfile = & (Join-Path $PSScriptRoot 'Get-DriverTarget.ps1') -Target $Target
+if ($TargetPlatformVersion -ne $targetProfile.target_platform_version) { throw 'Target SDK differs from target profile' }
 $root = (Resolve-Path $RepositoryRoot).Path
 $output = [System.IO.Path]::GetFullPath($OutputDirectory)
 $stage = Join-Path $output "stage"
@@ -54,6 +57,9 @@ foreach ($name in @('UsbNcmSample')) {
     if ($infText -notmatch '(?im)^DriverVer\s*=\s*\d' -or
         $infText -notmatch "(?im)^CatalogFile\s*=\s*$name\.cat\s*$" -or $infText -notmatch 'NTamd64') {
         throw "Invalid stamped x64 INF metadata: $name"
+    }
+    if ($infText -notmatch ('(?im)^\[Standard\.' + [regex]::Escape($targetProfile.inf_models) + '\]\s*$')) {
+        throw "INF OS decoration does not match target $Target"
     }
     Get-ChildItem $referenceRoot -Recurse -Filter "$name.pdb" | Select-Object -First 1 | Copy-Item -Destination $package
 }
@@ -102,18 +108,23 @@ try {
 }
 Copy-Item (Join-Path $referenceRoot 'LICENSE') (Join-Path $ncmDirectory 'LICENSE-NCM.txt')
 Copy-Item (Join-Path $referenceRoot 'dmf/LICENSE') (Join-Path $ncmDirectory 'LICENSE-DMF.txt')
-Copy-Item (Join-Path $root 'scripts/DRIVER-PACKAGE-README.txt') (Join-Path $stage 'README.txt')
+$readme = [System.IO.File]::ReadAllText((Join-Path $root 'scripts/DRIVER-PACKAGE-README.txt'))
+$readme = $readme.Replace('@TARGET_OS@', $targetProfile.target_os).Replace('@MINIMUM_BUILD@', [string]$targetProfile.minimum_windows_build)
+$readme | Set-Content (Join-Path $stage 'README.txt') -Encoding UTF8
 
 $commit = (& git -C $root rev-parse HEAD).Trim()
 $manifest = [ordered]@{
     project = "windows-ncm-driver"
-    target_os = "Windows 10 version 2004"
+    target = $Target
+    target_os = $targetProfile.target_os
+    minimum_windows_build = $targetProfile.minimum_windows_build
+    inf_models = $targetProfile.inf_models
     target_platform_version = $TargetPlatformVersion
     kmdf_version = "1.31"
     netadaptercx_version = "2.0"
     signing = "test-signed"
-    ncm_source_commit = "40118f55a0843221f04c8036df8b97fa3512a007"
-    dmf_source_commit = "38829d0d112d390835f556997d1cc526e0294364"
+    ncm_source_commit = $targetProfile.ncm_source_commit
+    dmf_source_commit = $targetProfile.dmf_source_commit
     configuration = $Configuration
     platform = $Platform
     commit = $commit
@@ -132,7 +143,7 @@ $manifest = [ordered]@{
 $manifestPath = Join-Path $stage "manifest.json"
 $manifest | ConvertTo-Json -Depth 8 | Set-Content -Path $manifestPath -Encoding UTF8
 
-$archiveName = "windows-ncm-driver-windows10-2004-$Platform-$Configuration.zip"
+$archiveName = "$($targetProfile.artifact_stem)-$Platform-$Configuration.zip"
 $archivePath = Join-Path $output $archiveName
 Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $archivePath -CompressionLevel Optimal
 
@@ -141,13 +152,16 @@ $releaseManifest = [ordered]@{
     archive = $archiveName
     sha256 = $archiveHash
     bytes = (Get-Item $archivePath).Length
-    target_os = "Windows 10 version 2004"
+    target = $Target
+    target_os = $targetProfile.target_os
+    minimum_windows_build = $targetProfile.minimum_windows_build
+    inf_models = $targetProfile.inf_models
     target_platform_version = $TargetPlatformVersion
     kmdf_version = "1.31"
     netadaptercx_version = "2.0"
     signing = "test-signed"
-    ncm_source_commit = "40118f55a0843221f04c8036df8b97fa3512a007"
-    dmf_source_commit = "38829d0d112d390835f556997d1cc526e0294364"
+    ncm_source_commit = $targetProfile.ncm_source_commit
+    dmf_source_commit = $targetProfile.dmf_source_commit
     configuration = $Configuration
     platform = $Platform
     commit = $commit

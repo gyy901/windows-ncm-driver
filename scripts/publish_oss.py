@@ -13,6 +13,8 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
+from driver_targets import release_paths, validate_target_metadata
+
 
 def required_env(name: str) -> str:
     value = os.environ.get(name, "").strip()
@@ -64,6 +66,7 @@ def verify_download(url: str, expected_sha256: str) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
+    parser.add_argument("--target", choices=("2004", "22h2"), default="2004")
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--installer", type=Path)
@@ -95,6 +98,8 @@ def main() -> int:
             if installer_metadata.get(key) != expected:
                 raise RuntimeError(f"release manifest does not match installer: {key}")
 
+    validate_target_metadata(metadata, args.target)
+
     bucket_name = required_env("ALIBABA_CLOUD_OSS_BUCKET")
     region = required_env("ALIBABA_CLOUD_OSS_REGION")
     access_key_id = required_env("ALIBABA_CLOUD_ACCESS_KEY_ID")
@@ -114,17 +119,17 @@ def main() -> int:
     attempt = os.environ.get("GITHUB_RUN_ATTEMPT", "1")
     if not re.fullmatch(r"[a-zA-Z0-9-]+", run) or not attempt.isdigit():
         raise RuntimeError("invalid build run identity")
-    versioned_prefix = f"windows-ncm-driver/releases/{args.commit}/{run}-{attempt}"
+    versioned_prefix, latest_prefix = release_paths(args.target, args.commit, run, attempt)
     versioned_key = f"{versioned_prefix}/{archive_name}"
-    latest_key = f"windows-ncm-driver/releases/latest/{archive_name}"
-    manifest_key = "windows-ncm-driver/releases/latest/manifest.json"
+    latest_key = f"{latest_prefix}/{archive_name}"
+    manifest_key = f"{latest_prefix}/manifest.json"
 
     upload_public(bucket, versioned_key, args.archive, "application/zip")
     versioned_url = public_url(bucket_name, region, versioned_key)
     verify_download(versioned_url, archive_hash)
     if args.installer:
         installer_versioned_key = f"{versioned_prefix}/{args.installer.name}"
-        installer_latest_key = f"windows-ncm-driver/releases/latest/{args.installer.name}"
+        installer_latest_key = f"{latest_prefix}/{args.installer.name}"
         upload_public(bucket, installer_versioned_key, args.installer, "application/vnd.microsoft.portable-executable")
         verify_download(public_url(bucket_name, region, installer_versioned_key), installer_metadata["sha256"])
     upload_public(bucket, latest_key, args.archive, "application/zip")
@@ -162,6 +167,7 @@ def main() -> int:
             if json.load(response) != metadata:
                 raise RuntimeError(f"public manifest mismatch: {key}")
     result = {
+        "target": args.target,
         "bucket": bucket_name,
         "region": region,
         "download_url": latest_url,

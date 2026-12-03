@@ -3,6 +3,7 @@ param(
     [Parameter(Mandatory=$true)][string]$Installer,
     [Parameter(Mandatory=$true)][string]$EvidenceDirectory,
     [string]$ExpectedCommit,
+    [ValidateSet('2004', '22h2')][string]$Target = '2004',
     [switch]$TestConsentFailure
 )
 $ErrorActionPreference = 'Stop'
@@ -10,7 +11,8 @@ if ($env:GITHUB_ACTIONS -ne 'true') { throw 'System-changing installer tests run
 $Installer = (Resolve-Path $Installer).Path
 New-Item -ItemType Directory -Force $EvidenceDirectory | Out-Null
 $evidence = (Resolve-Path $EvidenceDirectory).Path
-$installDir = Join-Path $env:ProgramFiles 'BeeOne NCM Installer E2E'
+$targetProfile = & (Join-Path $PSScriptRoot 'Get-DriverTarget.ps1') -Target $Target
+$installDir = Join-Path $env:ProgramFiles "BeeOne NCM Installer E2E $Target"
 if (Test-Path $installDir) { throw 'Expected a clean installation directory' }
 $base = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-', "/DIR=`"$installDir`"")
 $state = $null
@@ -44,11 +46,20 @@ try {
         if ($code -notin @(0, 3010)) { throw "Installer failed with exit code $code" }
         $state = Get-Content "$installDir/driver-install-state.json" -Raw | ConvertFrom-Json
         if (-not $state.driver_store_verified -or -not $state.driver_owned -or $state.published_inf -notmatch '^oem\d+\.inf$') { throw 'Driver Store staging/ownership evidence missing' }
+        if ($state.target -ne $Target -or $state.minimum_windows_build -ne $targetProfile.minimum_windows_build) { throw 'Installed target profile mismatch' }
+        $installedInf = [System.IO.File]::ReadAllText($state.original_inf)
+        if ($installedInf -notmatch ('(?im)^\[Standard\.' + [regex]::Escape($targetProfile.inf_models) + '\]\s*$')) { throw 'Installed INF target decoration mismatch' }
         if ($ExpectedCommit -and $state.commit -ne $ExpectedCommit) { throw 'Installed payload commit mismatch' }
         $driver = Get-WindowsDriver -Online -Driver $state.published_inf
         if ((Get-FileHash $driver.OriginalFileName -Algorithm SHA256).Hash.ToLowerInvariant() -ne $state.inf_sha256) { throw 'Installed Driver Store INF hash mismatch' }
         foreach ($cert in $state.added_certificates) {
             if (-not (Test-Path "Cert:\LocalMachine\$($cert.store)\$($cert.thumbprint)")) { throw 'Selected certificate trust not present' }
+        }
+        $uninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\' + $targetProfile.app_id.Substring(1) + '_is1'
+        $registration = Get-ItemProperty $uninstallKey
+        if ($registration.DisplayName -notlike "*Windows 10 $($targetProfile.version_label)*" -or
+            $registration.InstallLocation.TrimEnd('\') -ne $installDir.TrimEnd('\')) {
+            throw 'Installer registration belongs to the wrong target or location'
         }
         $setupLog = Get-Content "$evidence/install-$attempt.log" -Raw
         if ($setupLog -notmatch 'language=zhcn') { throw 'Installer did not default to Simplified Chinese' }
@@ -120,7 +131,7 @@ try {
         }
     }
     $success = $true
-    [ordered]@{ installer = (Split-Path $Installer -Leaf); sha256 = (Get-FileHash $Installer -Algorithm SHA256).Hash.ToLowerInvariant(); commit = $state.commit; published_inf = $state.published_inf; installed_twice = $true; ownership_mismatch_rejected = $true; preexisting_resources_verified = [bool]$TestConsentFailure; uninstall_verified = $true; certificate_cleanup_verified = $true; hardware_binding_verified = $false } |
+    [ordered]@{ target = $Target; minimum_windows_build = $targetProfile.minimum_windows_build; installer = (Split-Path $Installer -Leaf); sha256 = (Get-FileHash $Installer -Algorithm SHA256).Hash.ToLowerInvariant(); commit = $state.commit; published_inf = $state.published_inf; installed_twice = $true; ownership_mismatch_rejected = $true; preexisting_resources_verified = [bool]$TestConsentFailure; uninstall_verified = $true; certificate_cleanup_verified = $true; hardware_binding_verified = $false } |
         ConvertTo-Json | Set-Content "$evidence/result.json" -Encoding UTF8
     Write-Host 'Actual EXE install, reinstall, Driver Store, uninstall and certificate cleanup verified'
 } finally {

@@ -11,6 +11,8 @@ import struct
 import urllib.request
 import zipfile
 
+from driver_targets import load_target, validate_target_metadata
+
 
 def require(condition, message):
     if not condition:
@@ -26,12 +28,17 @@ def fetch(url):
 
 
 def verify_package(data, manifest):
+    profile = load_target(manifest.get('target', '2004'))
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         require(archive.testzip() is None, 'ZIP CRC validation failed')
         names = {name for name in archive.namelist() if not name.endswith('/')}
         require(len(names) == len([n for n in archive.namelist() if not n.endswith('/')]), 'Duplicate ZIP entries')
         internal = json.loads(archive.read('manifest.json').decode('utf-8-sig'))
         require(internal['commit'] == manifest['commit'], 'Internal manifest commit mismatch')
+        if 'target' in manifest:
+            for key in ('target', 'target_os', 'minimum_windows_build', 'inf_models', 'target_platform_version',
+                        'kmdf_version', 'netadaptercx_version', 'ncm_source_commit', 'dmf_source_commit', 'platform'):
+                require(internal.get(key) == manifest[key], f'Internal manifest target mismatch: {key}')
         expected = {entry['path'] for entry in internal['files']}
         require(names == expected | {'manifest.json'}, 'ZIP files do not match internal manifest')
         for entry in internal['files']:
@@ -62,18 +69,27 @@ def verify_package(data, manifest):
         require(re.search(r'(?im)^DriverVer\s*=\s*\d', inf), 'Missing DriverVer')
         require(re.search(r'(?im)^CatalogFile\s*=\s*UsbNcmSample.cat\s*$', inf), 'Wrong catalog in INF')
         require('NTamd64' in inf, 'Expected x64 INF')
+        if 'target' in manifest:
+            require(re.search(r'^\[Standard\.' + re.escape(profile['inf_models']) + r'\]\s*$', inf, re.M), 'Wrong INF target OS decoration')
+            require(re.search(r'^%Sample%\s*=\s*Standard,' + re.escape(profile['inf_models']) + r'\s*$', inf, re.M), 'Wrong INF Manufacturer target')
+            if manifest['target'] == '22h2':
+                require(not re.search(r'^\[Standard\.NTamd64\]\s*$', inf, re.M), 'Unrestricted 22H2 Models section')
         return len(expected)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--expected-target', choices=('2004', '22h2'), default='2004')
     parser.add_argument('--manifest-url', required=True)
     parser.add_argument('--expected-commit', required=True)
     parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     manifest = json.loads(fetch(args.manifest_url))
     require(manifest['commit'] == args.expected_commit, 'Unexpected release commit')
-    require(manifest['target_platform_version'] == '10.0.19041.0', 'Unexpected target SDK')
+    profile = load_target(args.expected_target)
+    if 'target' in manifest or args.expected_target != '2004':
+        validate_target_metadata(manifest, args.expected_target)
+    require(manifest['target_platform_version'] == profile['target_platform_version'], 'Unexpected target SDK')
     require(manifest['kmdf_version'] == '1.31' and manifest['netadaptercx_version'] == '2.0', 'Unexpected framework versions')
     for key in ('download_url', 'versioned_download_url'):
         data = fetch(manifest[key])
@@ -85,7 +101,7 @@ def main():
     require(json.loads(fetch(versioned_manifest)) == manifest, 'Public manifests differ')
     if 'installer' in manifest:
         installer = manifest['installer']
-        require(installer['payload_architecture'] == 'x64' and installer['minimum_windows_build'] == 19041, 'Unexpected installer target')
+        require(installer['payload_architecture'] == 'x64' and installer['minimum_windows_build'] == profile['minimum_windows_build'], 'Unexpected installer target')
         for key in ('download_url', 'versioned_download_url'):
             data = fetch(installer[key])
             require(len(data) == installer['bytes'], 'Installer size mismatch')
@@ -96,7 +112,7 @@ def main():
             print(f'Installer {key}: HTTP 200; {len(data)} bytes; SHA256 {installer["sha256"]}; {installer[key]}')
     if args.output:
         args.output.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-    print(f"Verified x64 Host package, stamped INF, embedded signature, both manifests and commit {manifest['commit']}")
+    print(f"Verified {profile['target_os']} x64 Host package, stamped INF, embedded signature, both manifests and commit {manifest['commit']}")
 
 
 if __name__ == '__main__':

@@ -17,3 +17,5 @@
 2026-12-01 已完成 Windows 10 2004 Host 参考驱动的 Actions 编译、测试签名、打包、OSS 发布和匿名下载验收，见 [测试记录](testing/编译部署端到端验证.md) 与 [实施报告](tracking/编译部署闭环验收.md)。真实 BeeOne 硬件适配、加载和联网仍待验收，Function 示例暂不构建。
 
 Windows EXE 安装程序已通过真实安装、重复安装、卸载、预存资源保留和 OSS 下载后重测，见 [EXE 测试记录](testing/EXE安装程序端到端验证.md)、[安装器实施报告](tracking/Windows安装器与OSS发布.md) 和 [安装器源码说明](../installer/README.md)。
+
+新增目标：[Windows 10 22H2 构建端到端验证](testing/Windows10-22H2构建端到端验证.md)、[增加 22H2 驱动构建报告](tracking/增加22H2驱动构建.md)。

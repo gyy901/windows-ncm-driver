@@ -9,8 +9,17 @@
 - `src/beeone-detector/`：使用 Windows SetupAPI 和 Config Manager 枚举设备、读取 PnP 属性，并沿父节点链确认 USB/USB Hub 连接。
 - `docs/references/NCM-Driver-for-Windows/`：Microsoft NCM release_21H2 离线参考，不作为 2004 构建输入。
 - `tests/`：跨平台文本匹配测试和发布完整性检查。
-- GitHub Actions：下载固定的 Microsoft NCM release_2004 与 DMF，使用 WDK 19041 头文件/库构建 x64 Release，打包 PC 所需的 Host 测试驱动、BEEONE 探测器，并发布阿里云 OSS。
+- GitHub Actions：下载固定的 Microsoft NCM release_2004 与 DMF，使用 WDK 19041 头文件/库构建 x64 Release，打包 PC 所需的 Host 测试驱动、BEEONE 探测器，并发布阿里云 OSS。Actions 矩阵包含 Windows 10 2004 与 22H2 两个 x64 目标。
 - Windows EXE 安装器：Actions 使用固定 Inno Setup 打包，提供管理员安装、Driver Store 验证及卸载；已通过真实安装、重复安装、卸载及 OSS 下载后重测，见 [安装器说明](installer/README.md)。
+
+## Windows 目标
+
+| Actions 目标 | 最低系统 build | 驱动/EXE | 发布位置 |
+| --- | ---: | --- | --- |
+| `2004` | 19041 | 原有文件名与安装位置保持兼容 | `releases/latest/` |
+| `22h2` | 19045 | `windows-ncm-driver-windows10-22h2-x64-*`，独立安装目录与 AppId | `releases/windows10-22h2/latest/` |
+
+两目标分别构建、签名、测试、发布，不互相覆盖 manifest。22H2 INF 使用 `NTamd64.10.0...19045`；二者均沿用锁定的 release_2004/DMF、WDK/SDK 19041、KMDF 1.31、NetAdapterCx 2.0。目标系统 build 与编译 API 基线是不同字段。新增目标的本轮原生验收结果见 [22H2 构建记录](docs/testing/Windows10-22H2构建端到端验证.md)。真实 BeeOne 匹配、加载和联网仍待硬件验证。
 
 ## 已验证下载
 
@@ -60,7 +69,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 本机为 macOS，Windows 驱动通过 GitHub Actions 的 `windows-2022` runner 编译；目标是 Windows 10 version 2004 x64，固定 WDK/SDK `10.0.19041.0`、KMDF 1.31、NetAdapterCx 2.0。源码来自 `release_2004` 固定提交，原离线参考保持独立。
 
-在 GitHub 仓库的 **Actions → Build and publish Windows 10 2004 NCM → Run workflow** 手动触发。主分支代码推送也会触发，纯 Markdown 修改不触发。成功后 Job Summary 输出 OSS 的 latest、版本包和 manifest 公开下载链接，并且已经由工作流匿名下载校验。
+在 GitHub 仓库的 **Actions → Build and publish Windows 10 NCM (2004 and 22H2) → Run workflow** 手动触发。主分支代码推送也会触发，纯 Markdown 修改不触发。成功后 Job Summary 输出 OSS 的 latest、版本包和 manifest 公开下载链接，并且已经由工作流匿名下载校验。
 
 压缩包包含完整 Host 驱动目录（SYS/已处理 INF/CAT）、公开测试证书、许可证、探测器和文件哈希。产物为测试签名参考驱动，尚未针对 BeeOne 硬件 ID 适配；真实 Windows 10 2004 加载和联网仍需硬件验收。Windows USB Function 示例不用于 PC 接入 BeeOne，暂不构建发布。Secrets 配置和验收步骤见 [`docs/testing/README.md`](docs/testing/README.md)。
 

@@ -1,4 +1,4 @@
-name: Build and publish Windows 10 2004 NCM
+name: Build and publish Windows 10 NCM (2004 and 22H2)
 
 on:
   push:
@@ -23,6 +23,13 @@ env:
 
 jobs:
   build-and-publish:
+    name: Windows 10 ${{ matrix.target }} x64
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ['2004', '22h2']
+    env:
+      NCM_TARGET: ${{ matrix.target }}
     runs-on: windows-2022
     timeout-minutes: 45
     steps:
@@ -51,7 +58,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          ./scripts/build_ncm.ps1
+          ./scripts/build_ncm.ps1 -Target $env:NCM_TARGET
 
       - name: Package Windows artifacts
         timeout-minutes: 5
@@ -62,25 +69,25 @@ jobs:
             -RepositoryRoot $env:GITHUB_WORKSPACE `
             -OutputDirectory $env:GITHUB_WORKSPACE/dist `
             -Configuration $env:BUILD_CONFIGURATION `
-            -Platform $env:BUILD_PLATFORM `
+            -Platform $env:BUILD_PLATFORM -Target $env:NCM_TARGET `
             -TargetPlatformVersion $env:WINDOWS_TARGET_PLATFORM_MIN_VERSION
 
       - name: Build Windows executable installer
         timeout-minutes: 5
         shell: pwsh
-        run: ./scripts/build_installer.ps1
+        run: ./scripts/build_installer.ps1 -Target $env:NCM_TARGET
 
       - name: Test executable install and uninstall
         timeout-minutes: 10
         shell: pwsh
         run: |
-          ./scripts/test_installer.ps1 -Installer dist/windows-ncm-driver-windows10-2004-x64-Setup.exe `
-            -EvidenceDirectory build/logs/installer-local -ExpectedCommit '${{ github.sha }}' -TestConsentFailure
+          ./scripts/test_installer.ps1 -Installer dist/windows-ncm-driver-windows10-${{ matrix.target }}-x64-Setup.exe `
+            -EvidenceDirectory build/logs/installer-local -ExpectedCommit '${{ github.sha }}' -Target $env:NCM_TARGET -TestConsentFailure
 
       - name: Upload GitHub Actions artifact
         uses: actions/upload-artifact@v4
         with:
-          name: windows-ncm-driver-windows10-2004-${{ github.sha }}
+          name: windows-ncm-driver-windows10-${{ matrix.target }}-${{ github.sha }}
           path: |
             dist/*.zip
             dist/*.exe
@@ -107,10 +114,10 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $archive = Get-ChildItem dist -Filter '*.zip' | Select-Object -First 1
           if (-not $archive) { throw 'Packaged zip was not found.' }
-          python scripts/publish_oss.py `
+          python scripts/publish_oss.py --target $env:NCM_TARGET `
             --archive $archive.FullName `
             --manifest (Join-Path $env:GITHUB_WORKSPACE 'dist/release-manifest.json') `
-            --installer (Join-Path $env:GITHUB_WORKSPACE 'dist/windows-ncm-driver-windows10-2004-x64-Setup.exe') `
+            --installer (Join-Path $env:GITHUB_WORKSPACE 'dist/windows-ncm-driver-windows10-${{ matrix.target }}-x64-Setup.exe') `
             --commit '${{ github.sha }}' `
             --output (Join-Path $env:GITHUB_WORKSPACE 'dist/oss-publish-result.json')
           if ($LASTEXITCODE -ne 0) { throw 'OSS publication or anonymous verification failed' }
@@ -120,7 +127,7 @@ jobs:
         shell: pwsh
         run: |
           $result = Get-Content dist/oss-publish-result.json | ConvertFrom-Json
-          "## Public OSS download" >> $env:GITHUB_STEP_SUMMARY
+          "## Windows 10 $env:NCM_TARGET public OSS download" >> $env:GITHUB_STEP_SUMMARY
           "- Latest: $($result.download_url)" >> $env:GITHUB_STEP_SUMMARY
           "- Versioned: $($result.versioned_download_url)" >> $env:GITHUB_STEP_SUMMARY
           "- Manifest: $($result.manifest_url)" >> $env:GITHUB_STEP_SUMMARY
@@ -134,7 +141,7 @@ jobs:
         shell: pwsh
         run: |
           $result = Get-Content dist/oss-publish-result.json | ConvertFrom-Json
-          python scripts/verify_public_release.py --manifest-url $result.manifest_url --expected-commit '${{ github.sha }}'
+          python scripts/verify_public_release.py --manifest-url $result.manifest_url --expected-commit '${{ github.sha }}' --expected-target $env:NCM_TARGET
           if ($LASTEXITCODE -ne 0) { throw 'Public driver package end-to-end verification failed' }
 
       - name: Install and uninstall executable downloaded from OSS
@@ -145,13 +152,13 @@ jobs:
           $download = Join-Path $env:RUNNER_TEMP 'oss-windows-ncm-Setup.exe'
           Invoke-WebRequest $result.versioned_installer_download_url -OutFile $download
           if ((Get-FileHash $download -Algorithm SHA256).Hash.ToLowerInvariant() -ne $result.installer_sha256) { throw 'Downloaded EXE hash mismatch' }
-          ./scripts/test_installer.ps1 -Installer $download -EvidenceDirectory build/logs/installer-oss -ExpectedCommit '${{ github.sha }}'
+          ./scripts/test_installer.ps1 -Installer $download -EvidenceDirectory build/logs/installer-oss -ExpectedCommit '${{ github.sha }}' -Target $env:NCM_TARGET
 
       - name: Upload build diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ncm-build-diagnostics-${{ github.run_id }}
+          name: ncm-build-diagnostics-${{ matrix.target }}-${{ github.run_id }}
           path: build/logs/
           if-no-files-found: ignore
           retention-days: 14

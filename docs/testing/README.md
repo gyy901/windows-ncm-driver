@@ -47,7 +47,7 @@ ctest --test-dir build -C Release --output-on-failure
 
 ### 验收步骤
 
-1. 在 Actions 选择 **Build and publish Windows 10 2004 NCM → Run workflow → main**，记录 run ID、事件、提交与最终结论。
+1. 在 Actions 选择 **Build and publish Windows 10 NCM (2004 and 22H2) → Run workflow → main**，记录 run ID、事件、提交与最终结论。
 2. 检查 Windows 探测器编译、CTest、Python 完整性测试均成功，NCM 日志包含 19041 内核头文件、KMDF 1.31、NetAdapterCx 2.0。
 3. 解压检查 `ncm-reference/UsbNcmSample/` 含同名 SYS、INF、CAT；INF 的 ARCH/KMDF 占位符已替换，DriverVer 非空，CatalogFile 正确，KMDF 为 1.31。Function 示例不在本轮发布范围。
 4. 验证 Host SYS/CAT 的测试签名和公开证书一致；检查 ZIP 无私钥或凭证，包含 NCM/DMF 许可证、探测器、README、来源 manifest。
@@ -66,3 +66,8 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 
 本轮编译部署测试不包含真实 Win10 2004 安装/加载、BeeOne 硬件匹配及网络通信。产物使用上游示例硬件 ID、测试签名；正式签名、免驱体验与硬件适配仍待后续任务。随包 README 必须同步说明这些状态。
 
+
+
+## Windows 10 22H2 目标回归
+
+工作流矩阵的 `2004` 与 `22h2` 各自执行以上全流程；22H2 额外检查最低 build 19045、INF Models OS decoration、独立安装注册信息/状态和独立发布命名空间。目标配置源为 `scripts/windows-targets.json`，工具链 API 基线仍为 19041。本轮记录：[Windows 10 22H2 构建端到端验证](Windows10-22H2构建端到端验证.md)。Python 测试另覆盖跨目标串包和发布 manifest 隔离。

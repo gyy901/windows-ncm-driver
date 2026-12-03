@@ -8,25 +8,29 @@
   #define BuildVersion "1.0.0"
 #endif
 
+#ifndef TargetLabel
+  #error Target profile definitions are required; use scripts/build_installer.ps1
+#endif
+
 [Setup]
-AppId={{274496E7-9B53-4368-BA4A-95432154BB81}
-AppName=BeeOne NCM Host 驱动（测试版）
+AppId={#TargetAppId}
+AppName=BeeOne NCM Host 驱动（Windows 10 {#TargetLabel} 测试版）
 AppVersion={#BuildVersion}
 AppPublisher=Windows NCM Driver Project
-DefaultDirName={autopf}\BeeOne NCM Test Driver
-DefaultGroupName=BeeOne NCM Test Driver
+DefaultDirName={autopf}\{#InstallDirectory}
+DefaultGroupName={#InstallDirectory}
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-MinVersion=10.0.19041
+MinVersion=10.0.{#MinimumBuild}
 OutputDir={#OutputDir}
-OutputBaseFilename=windows-ncm-driver-windows10-2004-x64-Setup
+OutputBaseFilename={#OutputStem}-x64-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-InfoBeforeFile=INSTALLER-NOTICE.txt
-UninstallDisplayName=BeeOne NCM Host 驱动（测试版）
+InfoBeforeFile={#NoticeFile}
+UninstallDisplayName=BeeOne NCM Host 驱动（Windows 10 {#TargetLabel} 测试版）
 CloseApplications=no
 RestartApplications=no
 SetupLogging=yes

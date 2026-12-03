@@ -1,4 +1,7 @@
-Windows NCM reference drivers - Windows 10 version 2004 x64
+Windows NCM reference drivers - @TARGET_OS@ x64
+
+Minimum OS build: @MINIMUM_BUILD@; x64. Compile API baseline: WDK/SDK 19041.
+Target profiles share the pinned Windows 10 source/framework baseline.
 
 Source: microsoft/NCM-Driver-for-Windows, release_2004
 NCM commit: 40118f55a0843221f04c8036df8b97fa3512a007

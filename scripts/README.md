@@ -19,3 +19,13 @@
 打包脚本的签名验收仅在临时 GitHub Actions runner 执行：暂时将本轮公开测试证书加入 LocalMachine Root，用 SignTool 验证 SYS/CAT 签名和 catalog 成员关系，finally 删除本次新增证书。独立公开下载复验脚本可以直接在本机运行，不导入证书、不读取云凭证。
 
 安装验收还检查默认 `zhcn` 语言、Inno 日志实际收到的全部阶段和后端耗时。`action-timings.json` 保存每次 EXE 运行时间；`legacy-scan-timing.json` 保存同机一次旧 DISM 全扫描基线。耗时用于诊断，不设依赖 runner 性能的固定门槛。
+
+## Windows 10 双目标
+
+- `windows-targets.json`：`2004` / `22h2` 目标名称、最低系统 build、INF Models decoration、文件名、AppId/安装目录、源码锁定和 OSS 前缀的事实源。工具链均为 19041，目标最低 build 分别为 19041/19045。
+- `Get-DriverTarget.ps1` / `driver_targets.py`：PowerShell/Python 共享读取和验证目标；发布前拒绝目标、来源、文件名及安装门槛不一致。
+- `build_ncm.ps1`、`package_windows_artifacts.ps1`、`build_installer.ps1`、`test_installer.ps1` 均支持 `-Target 2004|22h2`，默认 2004。22H2 INF 在编译签名前设置 `NTamd64.10.0...19045`。
+- `publish_oss.py --target 22h2` 发布至 `windows-ncm-driver/releases/windows10-22h2/`，2004 继续使用原 `releases/`，两套 latest/版本 manifest 独立。
+- `verify_public_release.py --expected-target 22h2` 核对目标、内部 manifest、INF OS 限制及 EXE 门槛；默认 2004，并兼容旧版 2004 manifest。
+
+`DRIVER-PACKAGE-README.txt` 是模板，打包时替换目标系统及最低 build。`build/logs/target-profile.json` 记录实际目标；本轮验证见 [22H2 端到端记录](../docs/testing/Windows10-22H2构建端到端验证.md)。

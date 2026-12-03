@@ -157,3 +157,10 @@ Actions 在完整驱动包生成后，使用固定 Inno Setup 6.7.4 将 payload 
 安装器现固定默认简体中文，不继承旧英语语言设置；文件复制结束后显示滚动进度及后端实际阶段。PowerShell 通过阶段协议驱动 Inno 状态文字，记录每阶段及总耗时；目标包查询采用 OEM INF 大小/哈希筛选和 SetupAPI Driver Store 解析，卸载定点校验 OEM INF，避免 DISM 全系统驱动扫描。真实设备更新的耗时由 Windows/PnPUtil 决定。
 
 2026-12-01，运行 46582341677 已通过中文与安装等待修复回归并发布 OSS：默认语言/阶段日志、目标包验证、完整归属保护、下载后安装卸载均通过。耗时及边界见安装测试记录。
+
+
+## 十一、Windows 10 22H2 构建目标
+
+Actions 同一工作流以 2004/22h2 矩阵独立构建 Host 驱动与中文 EXE。目标配置源 `scripts/windows-targets.json` 由 PowerShell/Python 共用；二者 API 工具链同为 19041，22H2 的系统最低 build 为 19045。22H2 INF 在 catalog 生成/签名前添加 Models OS decoration，EXE 门槛和状态记录相同 build，默认目录与 AppId 独立。2004 发布路径保持，22H2 使用独立 OSS 前缀 `windows-ncm-driver/releases/windows10-22h2/`，每目标分别维护 latest 与版本 manifest；工作流级并发组继续防止不同运行乱序发布。单目标失败不取消另一个目标。
+
+验收包括每目标完整安装/重复安装/卸载和资源保护、OSS 下载复测、目标与 INF 限制一致性。Windows Server runner 不等同真实 Windows 10 22H2；此改动不修改 BeeOne 硬件 ID 匹配逻辑。实际构建结果见 [22H2 端到端记录](testing/Windows10-22H2构建端到端验证.md)。

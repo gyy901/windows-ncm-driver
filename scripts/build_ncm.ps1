@@ -1,12 +1,16 @@
 [CmdletBinding()]
-param([string]$RepositoryRoot = (Split-Path $PSScriptRoot -Parent))
+param([string]$RepositoryRoot = (Split-Path $PSScriptRoot -Parent),
+      [ValidateSet('2004', '22h2')][string]$Target = '2004')
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path $RepositoryRoot).Path
 $source = Join-Path $root 'build/ncm-source'
 $logDir = Join-Path $root 'build/logs'
 New-Item -ItemType Directory -Force $logDir | Out-Null
 $kit = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10'
-$version = '10.0.19041.0'
+$targetProfile = & (Join-Path $PSScriptRoot 'Get-DriverTarget.ps1') -Target $Target
+$targetProfile | ConvertTo-Json | Set-Content (Join-Path $logDir 'target-profile.json') -Encoding UTF8
+$version = $targetProfile.target_platform_version
+Write-Host "Build target: $($targetProfile.target_os); minimum OS build: $($targetProfile.minimum_windows_build); compile API baseline: $version"
 if (-not (Test-Path "$kit/Include/$version/km/ntddk.h")) {
     $setup = Join-Path $env:RUNNER_TEMP 'wdk19041setup.exe'
     Invoke-WebRequest 'https://go.microsoft.com/fwlink/?linkid=2128854' -OutFile $setup
@@ -23,15 +27,20 @@ Get-ChildItem "$kit/Include/$version/km/netcx" -Recurse -Filter netadaptercx.h |
 if (Test-Path $source) { throw "Expected clean source directory: $source" }
 git clone --no-checkout https://github.com/microsoft/NCM-Driver-for-Windows.git $source
 if ($LASTEXITCODE -ne 0) { throw 'NCM clone failed' }
-git -C $source checkout --detach 40118f55a0843221f04c8036df8b97fa3512a007
+git -C $source checkout --detach $targetProfile.ncm_source_commit
 if ($LASTEXITCODE -ne 0) { throw 'NCM checkout failed' }
 git -C $source submodule update --init --depth 1
 if ($LASTEXITCODE -ne 0) { throw 'DMF checkout failed' }
 $dmfCommit = (& git -C "$source/dmf" rev-parse HEAD).Trim()
-if ($dmfCommit -ne '38829d0d112d390835f556997d1cc526e0294364') { throw "Unexpected DMF revision: $dmfCommit" }
+if ($dmfCommit -ne $targetProfile.dmf_source_commit) { throw "Unexpected DMF revision: $dmfCommit" }
 # The upstream Host INF incorrectly shares the Function catalog name.
 $hostInf = Join-Path $source 'host/UsbNcmSample.inf'
 $text = [System.IO.File]::ReadAllText($hostInf).Replace('CatalogFile=UsbNcmFnSample.cat', 'CatalogFile=UsbNcmSample.cat')
+if ($Target -eq '22h2') {
+    # Restrict this package to OS build 19045+, before StampInf/Inf2Cat/signing.
+    if ($text -notmatch 'NT\$ARCH\$') { throw 'Upstream INF Models template changed' }
+    $text = $text.Replace('NT$ARCH$', $targetProfile.inf_models.Replace('amd64', '$ARCH$'))
+}
 [System.IO.File]::WriteAllText($hostInf, $text, [System.Text.Encoding]::Unicode)
 $hostProject = Join-Path $source 'projects/host/host.vcxproj'
 $text = [regex]::Replace([System.IO.File]::ReadAllText($hostProject), '</Project>\s*$', '<ItemDefinitionGroup><DriverSign><FileDigestAlgorithm>SHA256</FileDigestAlgorithm></DriverSign></ItemDefinitionGroup></Project>')
@@ -62,7 +71,7 @@ foreach ($project in @('host')) {
     if ($p.WindowsTargetPlatformVersion -ne $version -or $p.KmdfVersion -ne '1.31' -or
         $p.NETADAPTER_VERSION_MAJOR -ne '2' -or $p.NETADAPTER_VERSION_MINOR -ne '0' -or
         $p.NETADAPTER_INC_PATH -notmatch '19041.*adapter\\2\.0' -or $p.DDK_INC_PATH -notmatch '19041') {
-        throw "Unexpected evaluated Windows 2004 framework configuration: $project"
+        throw "Unexpected evaluated Windows $Target framework configuration: $project"
     }
 }
 & $msbuild "$source/usbncm.sln" @properties /m:2 /t:host /v:minimal `

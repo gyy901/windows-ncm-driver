@@ -123,6 +123,10 @@ namespace BeeOne {
         Set-DriverStage 'ValidatePayload'
         # Validate the embedded payload before making any system changes.
         $manifest = Get-Content (Join-Path $payload 'manifest.json') -Raw | ConvertFrom-Json
+        $minimumBuild = 19041
+        if ($manifest.minimum_windows_build) { $minimumBuild = [int]$manifest.minimum_windows_build }
+        if ([Environment]::OSVersion.Version.Build -lt $minimumBuild) { throw "Payload requires Windows build $minimumBuild or later" }
+        if ($state -and $state.target -and $manifest.target -ne $state.target) { throw 'Installed state belongs to a different Windows target' }
         foreach ($file in $manifest.files) {
             $path = Join-Path $payload $file.path
             if (-not (Test-Path $path) -or (Get-Item $path).Length -ne $file.bytes -or
@@ -163,6 +167,8 @@ namespace BeeOne {
         }
         Set-DriverStage 'SaveState'
         [ordered]@{
+            target = $manifest.target
+            minimum_windows_build = $minimumBuild
             commit = $manifest.commit
             published_inf = $packages[0].Driver
             original_inf = $packages[0].OriginalFileName

@@ -1,0 +1,34 @@
+{
+  "2004": {
+    "target_platform_version": "10.0.19041.0",
+    "kmdf_version": "1.31",
+    "netadaptercx_version": "2.0",
+    "ncm_source_commit": "40118f55a0843221f04c8036df8b97fa3512a007",
+    "dmf_source_commit": "38829d0d112d390835f556997d1cc526e0294364",
+    "target": "2004",
+    "target_os": "Windows 10 version 2004",
+    "version_label": "2004",
+    "minimum_windows_build": 19041,
+    "artifact_stem": "windows-ncm-driver-windows10-2004",
+    "app_id": "{{274496E7-9B53-4368-BA4A-95432154BB81}",
+    "install_directory": "BeeOne NCM Test Driver",
+    "release_prefix": "windows-ncm-driver/releases",
+    "inf_models": "NTamd64"
+  },
+  "22h2": {
+    "target_platform_version": "10.0.19041.0",
+    "kmdf_version": "1.31",
+    "netadaptercx_version": "2.0",
+    "ncm_source_commit": "40118f55a0843221f04c8036df8b97fa3512a007",
+    "dmf_source_commit": "38829d0d112d390835f556997d1cc526e0294364",
+    "target": "22h2",
+    "target_os": "Windows 10 version 22H2",
+    "version_label": "22H2",
+    "minimum_windows_build": 19045,
+    "artifact_stem": "windows-ncm-driver-windows10-22h2",
+    "app_id": "{{C6478C26-63EC-4B15-B511-29F9718F45D8}",
+    "install_directory": "BeeOne NCM Test Driver 22H2",
+    "release_prefix": "windows-ncm-driver/releases/windows10-22h2",
+    "inf_models": "NTamd64.10.0...19045"
+  }
+}

@@ -1,5 +1,5 @@
 ﻿BeeOne NCM Host 驱动 — 测试版
-适用系统：Windows 10 2004（内部版本 19041）及以上，x64。
+适用系统：Windows 10 @TARGET_LABEL@（内部版本 @MINIMUM_BUILD@）及以上，x64。
 
 本安装器将 Microsoft NCM Host 参考驱动加入 Windows 驱动存储，并请求 Windows 更新匹配设备。
 驱动使用上游示例硬件 ID；BeeOne 的设备绑定、加载和联网尚未经过真实硬件验证。
