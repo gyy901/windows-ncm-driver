@@ -2,7 +2,7 @@
 
 适用读者：需要触发构建、下载并在 Windows 测试机安装驱动的开发和测试人员。
 
-当前目标为 **Windows 10 version 2004（build 19041）x64**。安装器仅允许 x64、build 19041 及以上系统运行；其他系统版本的实际驱动兼容性仍需分别验证。当前产物是 Microsoft NCM Host **测试签名参考驱动**，安装器 EXE 未做正式 Authenticode 签名。BeeOne 专用硬件 ID 适配、真实 Win10 2004 驱动加载和联网尚未完成验收。
+当前提供 **Windows 10 2004（build 19041）与 Windows 10 22H2（build 19045）两套 x64 目标**。2004 安装器要求 x64、build 19041 及以上，22H2 安装器要求 x64、build 19045 及以上；其他系统版本的实际驱动兼容性仍需分别验证。当前产物是 Microsoft NCM Host **测试签名参考驱动**，安装器 EXE 未做正式 Authenticode 签名。BeeOne 专用硬件 ID 适配、真实 Win10 2004 驱动加载和联网尚未完成验收。
 
 已通过的验证包括：Windows 云端编译、EXE 安装/重复安装、Driver Store 入库、卸载、证书清理、预存资源保留，以及从 OSS 下载 EXE 后再次安装/卸载。**驱动包入库成功，不等于 BeeOne 已匹配并能联网。**
 
@@ -225,3 +225,6 @@ Ping 不通还可能与地址、路由、设备端服务或 ICMP 策略有关，
 Actions 一次运行分别生成 2004 与 22h2 两套 x64 ZIP/中文 EXE，Job Summary 按目标提供地址。22H2 最低 build 19045，独立默认目录 `BeeOne NCM Test Driver 22H2`；2004 的原下载地址和目录保留。两目标均使用 19041 API 基线；不将 22H2 构建成功视为 BeeOne 设备已匹配或已联网。
 
 22H2 发布位置为 `https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/`；最终下载地址与是否验收成功以 [22H2 测试记录](testing/Windows10-22H2构建端到端验证.md) 为准。公开复验时增加 `--expected-target 22h2` 并使用该目录的 manifest。历史 2004 固定版本链接保持有效。
+
+
+22H2 双目标运行 [47030315604](https://github.com/gyy901/windows-ncm-driver/actions/runs/47030315604) 已成功验收：[22H2 中文 EXE](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/windows-ncm-driver-windows10-22h2-x64-Setup.exe)、[22H2 完整 ZIP](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/windows-ncm-driver-windows10-22h2-x64-Release.zip)、[22H2 manifest](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/manifest.json)。此前固定链接是历史 2004 版本；当前两套 latest 均为本轮构建提交 425c56bb077226a8414106b5038f6888bd2cb20f，文件哈希以对应 manifest 为准。

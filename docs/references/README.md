@@ -54,3 +54,5 @@ CI 单独检出 [release_2004](https://github.com/microsoft/NCM-Driver-for-Windo
 - [PowerShell 类型转换规范](https://learn.microsoft.com/en-us/powershell/scripting/lang-spec/chapter-06)：字符串形参可能将 null 转为空字符串，P/Invoke 保留指针使用 IntPtr.Zero。
 
 - [INF Manufacturer section 快照](inf-manufacturer-section.md)：2026-12-03 下载自 MicrosoftDocs/windows-driver-docs staging，[官方页面](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/inf-manufacturer-section)。用于 22H2 Models OS build 限制，Windows 10 22H2 对应 19045。共享内核依据为 [KB5015684](https://support.microsoft.com/en-us/servicing/os/windows-10/2022/06/kb5015684-featured-update-to-windows-10-version-22h2-by-using-an-enablement-package)。
+
+- [Inf2Cat 文档快照](inf2cat.md)：2026-12-03 下载自 MicrosoftDocs/windows-driver-docs staging，[官方页面](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat)。微软将 Windows 10 2004/20H2/21H1/21H2/22H2 x64 统一列为 `10_VB_X64`；Windows 11 22H2 为不同的 `10_NI_X64`。

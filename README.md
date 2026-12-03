@@ -19,9 +19,12 @@
 | `2004` | 19041 | 原有文件名与安装位置保持兼容 | `releases/latest/` |
 | `22h2` | 19045 | `windows-ncm-driver-windows10-22h2-x64-*`，独立安装目录与 AppId | `releases/windows10-22h2/latest/` |
 
-两目标分别构建、签名、测试、发布，不互相覆盖 manifest。22H2 INF 使用 `NTamd64.10.0...19045`；二者均沿用锁定的 release_2004/DMF、WDK/SDK 19041、KMDF 1.31、NetAdapterCx 2.0。目标系统 build 与编译 API 基线是不同字段。新增目标的本轮原生验收结果见 [22H2 构建记录](docs/testing/Windows10-22H2构建端到端验证.md)。真实 BeeOne 匹配、加载和联网仍待硬件验证。
+两目标分别构建、签名、测试、发布，不互相覆盖 manifest。22H2 INF 使用 `NTamd64.10.0...19045`；二者均沿用锁定的 release_2004/DMF、WDK/SDK 19041、KMDF 1.31、NetAdapterCx 2.0。目标系统 build 与编译 API 基线是不同字段。两目标已通过运行 47030315604 的编译、安装卸载与 OSS 下载验收，结果见 [22H2 构建记录](docs/testing/Windows10-22H2构建端到端验证.md)。真实 BeeOne 匹配、加载和联网仍待硬件验证。
 
 ## 已验证下载
+
+2026-12-03，[双目标运行 47030315604](https://github.com/gyy901/windows-ncm-driver/actions/runs/47030315604) 成功。Windows 10 22H2 x64：[中文 EXE](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/windows-ncm-driver-windows10-22h2-x64-Setup.exe)、[完整驱动 ZIP](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/windows-ncm-driver-windows10-22h2-x64-Release.zip)、[manifest](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/manifest.json)。2004 原地址也已更新到本轮，以下 12 月 1 日记录为历史验收。
+
 
 2026-12-01，[中文安装器回归 46582341677](https://github.com/gyy901/windows-ncm-driver/actions/runs/46582341677) 已完成编译、INF 与签名校验、EXE 安装/重复安装/卸载、OSS 发布和下载后重测，以及 runner/本机匿名下载验收。
 

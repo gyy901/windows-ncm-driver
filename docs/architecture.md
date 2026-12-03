@@ -164,3 +164,5 @@ Actions 在完整驱动包生成后，使用固定 Inno Setup 6.7.4 将 payload 
 Actions 同一工作流以 2004/22h2 矩阵独立构建 Host 驱动与中文 EXE。目标配置源 `scripts/windows-targets.json` 由 PowerShell/Python 共用；二者 API 工具链同为 19041，22H2 的系统最低 build 为 19045。22H2 INF 在 catalog 生成/签名前添加 Models OS decoration，EXE 门槛和状态记录相同 build，默认目录与 AppId 独立。2004 发布路径保持，22H2 使用独立 OSS 前缀 `windows-ncm-driver/releases/windows10-22h2/`，每目标分别维护 latest 与版本 manifest；工作流级并发组继续防止不同运行乱序发布。单目标失败不取消另一个目标。
 
 验收包括每目标完整安装/重复安装/卸载和资源保护、OSS 下载复测、目标与 INF 限制一致性。Windows Server runner 不等同真实 Windows 10 22H2；此改动不修改 BeeOne 硬件 ID 匹配逻辑。实际构建结果见 [22H2 端到端记录](testing/Windows10-22H2构建端到端验证.md)。
+
+2026-12-03，运行 47030315604 的 2004/22h2 两个 job 均成功，完整编译、EXE 安装卸载与 OSS 下载回归已通过；本机验证两套 manifest/EXE/ZIP 和真实 INF OS decoration，22H2 下载前缀已生效。

@@ -37,3 +37,7 @@
 ## 验收规划
 
 本机 Python/CMake/CTest、配置/语法检查；推送触发矩阵，检查双目标编译、INF 校验与 SYS/CAT 签名、安装及保护回归、OSS 隔离和下载后重测；本机从两套公开 manifest 下载复验。保留 SHA、run ID、最终目标配置与问题记录，成功后归档计划。
+
+## 最终结果
+
+运行 [47030315604](https://github.com/gyy901/windows-ncm-driver/actions/runs/47030315604) 双目标成功，构建提交 `425c56bb077226a8414106b5038f6888bd2cb20f`。编译、INF/签名校验、中文 EXE 全流程验收、预存资源保护、OSS 发布和下载 EXE 重测均通过；本机已验证两目标公开地址、哈希、内部 manifest 与真实 INF OS decoration，并取回四套 artifact。2004 原路径保持，22H2 独立路径有效。详细结果见 [测试记录](../../testing/Windows10-22H2构建端到端验证.md)。真实设备适配仍按单独待决策计划处理。

@@ -17,3 +17,5 @@ EXE 路径已通过手动运行 46576287905；本地还验证预存资源保留�
 runner 宿主为 Windows Server 2022，目标为 Windows 10 2004 或 22H2。测试签名参考驱动仍需实际硬件适配、安装与加载验收。Secrets 及验收见 [测试规范](../../docs/testing/README.md)。
 
 目标事实源为 `scripts/windows-targets.json`：2004 最低 build 19041，22H2 最低 build 19045；两者均以 19041 API 编译，22H2 INF 在签名前添加 OS Models 限制。artifact/诊断名包含 target，目标间不共享工作目录。2004 OSS 地址保持兼容，22H2 使用独立 `releases/windows10-22h2/`。两目标都执行完整 EXE 资源归属保护和下载重测；runner 不是 Windows 10 22H2 宿主，不冒充真实 22H2 硬件验收。
+
+2026-12-03，矩阵运行 [47030315604](https://github.com/gyy901/windows-ncm-driver/actions/runs/47030315604) 两目标均成功，详见 [22H2 验收记录](../../docs/testing/Windows10-22H2构建端到端验证.md)。
