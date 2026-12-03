@@ -227,9 +227,11 @@ Actions 一次运行分别生成 2004 与 22h2 两套 x64 ZIP/中文 EXE，Job S
 22H2 发布位置为 `https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/`；最终下载地址与是否验收成功以 [22H2 测试记录](testing/Windows10-22H2构建端到端验证.md) 为准。公开复验时增加 `--expected-target 22h2` 并使用该目录的 manifest。历史 2004 固定版本链接保持有效。
 
 
-22H2 双目标运行 [47030315604](https://github.com/gyy901/windows-ncm-driver/actions/runs/47030315604) 已成功验收：[22H2 中文 EXE](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/windows-ncm-driver-windows10-22h2-x64-Setup.exe)、[22H2 完整 ZIP](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/windows-ncm-driver-windows10-22h2-x64-Release.zip)、[22H2 manifest](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/manifest.json)。此前固定链接是历史 2004 版本；当前两套 latest 均为本轮构建提交 425c56bb077226a8414106b5038f6888bd2cb20f，文件哈希以对应 manifest 为准。
+22H2 双目标运行 [47030315604](https://github.com/gyy901/windows-ncm-driver/actions/runs/47030315604) 已成功验收：[22H2 中文 EXE](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/windows-ncm-driver-windows10-22h2-x64-Setup.exe)、[22H2 完整 ZIP](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/windows-ncm-driver-windows10-22h2-x64-Release.zip)、[22H2 manifest](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/manifest.json)。此前固定链接是历史 2004 版本；该轮构建提交为 425c56bb077226a8414106b5038f6888bd2cb20f；当前两套 latest 已更新为真机匹配版 1.0.1，提交 586f407b6cad38f799e7f3e0d1af796d82fd15fc，文件哈希以对应 manifest 为准。
 
 
 ## BeeOne 1.0.1 适配与 Windows ID 采集
 
 当前适配仅覆盖实测 `USB\VID_0525&PID_A4A1&REV_0601`（设备级单 NCM 功能），不开放通用 NCM 匹配、不猜测 MI 后缀。Windows 设备管理器 → 问题设备属性 → 详细信息，依次复制硬件 ID、兼容 ID、设备实例路径；常规页记录完整设备状态/错误代码；`winver` 记录系统版本/build。如实际存在 MI 后缀或不同 REV，保留原始值以便重新对照，不直接强制选驱动。详细只读 PowerShell 采集和关闭标准见 [真机验证](testing/BeeOne真机USB与匹配验证.md)。
+
+1.0.1 真机匹配版运行 [47032365495](https://github.com/gyy901/windows-ncm-driver/actions/runs/47032365495) 已通过双目标自动验收与公开下载复验，固定版本下载见 [真机记录](testing/BeeOne真机USB与匹配验证.md)。Windows ID/错误码仍按上述方法采集，确认选中驱动且状态正常后再进行联网验收。

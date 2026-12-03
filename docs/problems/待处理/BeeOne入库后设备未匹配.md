@@ -4,7 +4,7 @@
 
 2026-12-02，用户在真实 Windows 电脑运行最新 EXE，安装程序完成，Driver Store 看起来已有驱动；设备管理器中的 BeeOne 仍显示“这个设备的驱动程序未安装”。尚未取得设备管理器错误代码、硬件 ID、兼容 ID 和 Windows 具体版本。
 
-## 已核对的发布证据
+## 首次发布证据（修复前）
 
 从 OSS latest manifest 取得固定版本 ZIP，验证 ZIP SHA256 后读取实际生成的 `ncm-reference/UsbNcmSample/UsbNcmSample.inf`：
 
@@ -40,3 +40,5 @@
 本机 macOS 已连接真实 BeeOne：实测 VID/PID/REV=0525/A4A1/0601，设备类 02/00/00，唯一 NCM IAD 管理接口 0/1；NCM 驱动已加载，DHCP 与 ping 成功。此前 INF 缺少此精确硬件 ID，按方案加入 `USB\VID_0525&PID_A4A1&REV_0601`，不猜 MI 子节点、不开放通用 NCM 类。完整证据和本轮状态见 [真机 USB 与匹配验证](../../testing/BeeOne真机USB与匹配验证.md)。
 
 USB 身份已经取得；Windows 真实 PnP 兼容 ID、错误码、签名加载和联网仍待 Windows 测试机验证。代码匹配缺口修复后仍保持本问题待处理，按既定关闭标准完成实机验证后归档。
+
+匹配修复已通过运行 [47032365495](https://github.com/gyy901/windows-ncm-driver/actions/runs/47032365495) 双目标编译、真实 Driver Store 精确 ID 检查、安装卸载和 OSS 下载回归，1.0.1 已发布。用户正按说明采集 Windows 实际 ID/错误码；尚无 Windows 绑定/加载实测，不满足关闭标准。

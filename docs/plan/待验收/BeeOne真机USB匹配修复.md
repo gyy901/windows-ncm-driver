@@ -39,3 +39,7 @@
 采用精确 `USB\VID_0525&PID_A4A1&REV_0601`，保留原样例项，加入 BeeOne 测试网卡名称。0525/A4A1 不是独占 BeeOne 的 VID/PID，采用实测 REV 限制到本轮固件，不增加无 REV 的父设备匹配、不猜 MI、不启用通用 NCM 类、不改离线快照。后续固件改变版本或功能组合时重新采证，不自动扩大匹配。
 
 用 Python 统一生成和核验实际 INF，修改必须发生在 StampInf/Inf2Cat/签名前；两目标完整重建。记录 descriptor fixture 与策略版本到 manifest，CI/公开复验对精确允许列表核验，拒绝串入泛匹配。将安装器版本提高到 1.0.1，便于用户识别适配包。本机 macOS DHCP 已得到 192.168.77.2/24，ping BeeOne 192.168.77.1 三次均成功；这证明硬件 NCM 功能有效，不能代替 Windows 加载测试。已向用户询问 Windows 测试机可用性，先继续完成修复包。
+
+## 实施结果与剩余验收
+
+运行 [47032365495](https://github.com/gyy901/windows-ncm-driver/actions/runs/47032365495) 双目标成功，提交 `586f407b6cad38f799e7f3e0d1af796d82fd15fc`；已重建 1.0.1、通过真实 EXE 资源保护和 OSS 下载复测。本机公开下载的目标、策略、精确 ID、INF 和完整性均通过，诊断日志已取回。用户已获 Windows GUI/PowerShell ID 采集方法。剩余：真实 Windows 直接 PnP 输出与设备选中 INF、加载、联网、插拔；未完成前保持待验收，不将云端入库当作硬件修复完成。

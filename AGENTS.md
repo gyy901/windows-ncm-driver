@@ -13,7 +13,7 @@ Windows EXE 安装程序及 OSS 分发已通过运行 46576287905 验收：管�
 
 2026-12-03 新增 Windows 10 22H2 x64 构建目标：Actions matrix 保留 2004 并独立构建 22h2，二者共享 19041 API/框架与锁定源码。22H2 INF/EXE 最低 build 19045，AppId/安装目录与 OSS 命名空间独立；已通过运行 47030315604 的双目标编译、安装卸载、资源归属保护、OSS 发布和下载后重测，本机匿名下载与真实 INF OS 限制复验通过；结果见 docs/testing/Windows10-22H2构建端到端验证.md。构建目标不替代 BeeOne 硬件 ID 适配。
 
-2026-12-03 真机直连 Mac 采集：BeeOne VID/PID/REV=0525/A4A1/0601，设备 class=02/00/00，唯一 NCM IAD 管理接口 0/1，Mac 驱动、DHCP/ping 已通过。构建在签名前加入精确 USB\VID_0525&PID_A4A1&REV_0601，保留 2004/22H2 OS 限制；EXE 版本 1.0.1。Windows PnP ID、错误码、实际绑定和联网仍需真机验证，问题不提前关闭。
+2026-12-03 真机直连 Mac 采集：BeeOne VID/PID/REV=0525/A4A1/0601，设备 class=02/00/00，唯一 NCM IAD 管理接口 0/1，Mac 驱动、DHCP/ping 已通过。构建在签名前加入精确 USB\VID_0525&PID_A4A1&REV_0601，保留 2004/22H2 OS 限制；EXE 版本 1.0.1，双目标运行 47032365495 已通过编译、INF/签名、安装卸载、资源保护和 OSS 下载回归；本机公开下载复验通过。Windows PnP ID、错误码、实际绑定和联网仍需真机验证，问题不提前关闭。
 
 ## 项目目录说明
 

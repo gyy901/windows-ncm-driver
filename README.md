@@ -23,7 +23,10 @@
 
 ## 已验证下载
 
-2026-12-03，[双目标运行 47030315604](https://github.com/gyy901/windows-ncm-driver/actions/runs/47030315604) 成功。Windows 10 22H2 x64：[中文 EXE](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/windows-ncm-driver-windows10-22h2-x64-Setup.exe)、[完整驱动 ZIP](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/windows-ncm-driver-windows10-22h2-x64-Release.zip)、[manifest](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/manifest.json)。2004 原地址也已更新到本轮，以下 12 月 1 日记录为历史验收。
+当前真机匹配版 **1.0.1** 已通过 [运行 47032365495](https://github.com/gyy901/windows-ncm-driver/actions/runs/47032365495)：[22H2 EXE](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/586f407b6cad38f799e7f3e0d1af796d82fd15fc/47032365495-1/windows-ncm-driver-windows10-22h2-x64-Setup.exe)、[2004 EXE](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/586f407b6cad38f799e7f3e0d1af796d82fd15fc/47032365495-1/windows-ncm-driver-windows10-2004-x64-Setup.exe)。两套 latest 均已更新；包含实测 REV 0601 精确匹配，Windows 真机绑定仍待验收。
+
+
+2026-12-03，[双目标运行 47030315604](https://github.com/gyy901/windows-ncm-driver/actions/runs/47030315604) 成功。Windows 10 22H2 x64：[中文 EXE](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/windows-ncm-driver-windows10-22h2-x64-Setup.exe)、[完整驱动 ZIP](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/windows-ncm-driver-windows10-22h2-x64-Release.zip)、[manifest](https://tooljvip.oss-cn-shanghai.aliyuncs.com/windows-ncm-driver/releases/windows10-22h2/latest/manifest.json)。该轮曾更新 2004 原地址；当前 latest 以以上 1.0.1 为准，以下 12 月 1 日记录为历史验收。
 
 
 2026-12-01，[中文安装器回归 46582341677](https://github.com/gyy901/windows-ncm-driver/actions/runs/46582341677) 已完成编译、INF 与签名校验、EXE 安装/重复安装/卸载、OSS 发布和下载后重测，以及 runner/本机匿名下载验收。
