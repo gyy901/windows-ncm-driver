@@ -85,3 +85,8 @@ python3 scripts/verify_public_release.py --expected-target 22h2 --manifest-url '
 ```
 
 本轮完成了精确匹配代码、双目标包与分发验证。真实 Windows PnP ID、驱动排名、问题代码、内核加载、DHCP/通信与插拔未直接验证，因此相关计划仍待验收、原问题保持待处理。Mac 实测数据和推导 ID 不替代 Windows 直接输出。
+
+
+## 后续正常 Windows 直接验证
+
+已通过 UU 核实一台 Windows 10 Pro 2004/19041.1 的直接 PnP 硬件 ID 与本记录一致，实例无 MI，微软签名 UsbNcm.sys 运行且 ping BeeOne 成功，详见 [正常机对照](Windows正常机NCM对照验证.md)。这补充了真实 Windows 基准，但没有验证项目自编译 UsbNcmSample，也没有访问故障机；不得把前述匹配缺口当作故障根因定论。

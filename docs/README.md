@@ -21,3 +21,5 @@ Windows EXE 安装程序已通过真实安装、重复安装、卸载、预存�
 新增目标：[Windows 10 22H2 构建端到端验证](testing/Windows10-22H2构建端到端验证.md)、[增加 22H2 驱动构建报告](tracking/增加22H2驱动构建.md)。
 
 真机适配：[BeeOne 真机 USB 与匹配验证](testing/BeeOne真机USB与匹配验证.md)，含 Windows 设备 ID 采集与验收方法。
+
+Windows 真机基准：[正常机 NCM 对照验证](testing/Windows正常机NCM对照验证.md)。

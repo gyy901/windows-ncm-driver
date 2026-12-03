@@ -82,3 +82,5 @@ ctest --test-dir build -C Release --output-on-failure
 EXE 默认简体中文，复制后显示驱动阶段与滚动进度，阶段耗时写入安装目录 `logs/`。双击后经管理员提升，明确选择测试证书信任项才继续安装；不修改 Secure Boot 或自动开启测试模式。应用列表提供卸载入口，只清理自有包和新增证书，保留预先存在资源。EXE 本身未做正式 Authenticode 签名，Windows 可能显示未知发布者；当前面向专用测试机。
 
 当前真机适配包版本 1.0.1，实测身份、匹配范围、Windows ID 采集与验收步骤见 [BeeOne 真机 USB 与匹配验证](docs/testing/BeeOne真机USB与匹配验证.md)。Mac DHCP/ping 成功不等同 Windows 真机加载成功。
+
+Windows 真机对照更新：已在 Windows 10 Pro 2004/19041.1 上验证微软正式签名的 `UsbNcm.sys` 正常运行、ProblemCode=0、与 BeeOne 通信成功；[对照记录](docs/testing/Windows正常机NCM对照验证.md)。这不等于项目自编译参考包完成实机验收，另一故障机仍待当前状态采集。

@@ -173,3 +173,5 @@ Actions 同一工作流以 2004/22h2 矩阵独立构建 Host 驱动与中文 EXE
 2026-12-03 取得 Mac 直连设备公共 USB 描述符：0525/A4A1/0601、设备类 02/00/00、唯一 NCM IAD 与接口 0/1。Windows 构建输入由 `scripts/prepare_ncm_inf.py` 在签名前加入精确 REV 的整设备匹配，策略存于 `scripts/beeone-device.json`，脱敏证据存于 tests/fixtures。Host 同时管理 NCM 控制/数据接口，不开放通用类、不猜 MI。manifest/state 与公开复验核对策略。Mac 上 DHCP/ping 已通过；Windows 内核加载、联网及插拔仍按真机验收标准处理。
 
 精确匹配 1.0.1 已通过运行 47032365495 的双目标自动验收和 OSS 公开复验；Windows 真机绑定/加载/联网尚待用户采集结果。
+
+2026-12-03 新增真实 Windows 正常机基准：微软签名的 UsbNcm/usbncm.inf 在 2004/19041.1 上已启动并与 BeeOne 通信。该路径与项目测试签名 UsbNcmSample 不同；故障机排查须先区分实际选中包、加载结果与网络状态，详见 [对照验证](testing/Windows正常机NCM对照验证.md)。

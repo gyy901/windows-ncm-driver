@@ -42,3 +42,10 @@
 USB 身份已经取得；Windows 真实 PnP 兼容 ID、错误码、签名加载和联网仍待 Windows 测试机验证。代码匹配缺口修复后仍保持本问题待处理，按既定关闭标准完成实机验证后归档。
 
 匹配修复已通过运行 [47032365495](https://github.com/gyy901/windows-ncm-driver/actions/runs/47032365495) 双目标编译、真实 Driver Store 精确 ID 检查、安装卸载和 OSS 下载回归，1.0.1 已发布。用户正按说明采集 Windows 实际 ID/错误码；尚无 Windows 绑定/加载实测，不满足关闭标准。
+
+
+## 2026-12-03 正常 Windows 对照与判断校正
+
+用户开放正常机 UU 会话，已直接核实 Windows 10 Pro 2004/19041.1 上 BeeOne 硬件 ID=0525/A4A1/0601，整设备实例无 MI，Status=OK、ProblemCode=0，微软签名有效的 UsbNcm.sys 服务正在运行；网卡 Up、192.168.77.2，与设备 ping 三次全通。其驱动为 usbncm.inf/UsbNcm，不是项目 UsbNcmSample。详见 [正常机对照](../../testing/Windows正常机NCM对照验证.md)。
+
+因此精确 VID/PID 缺项不能再作为故障机根因的既定结论，1.0.1 是候选匹配改进。历史“设备无法迁移”及 DeviceUpdated=true 事件也不能代替当前状态。故障机暂不能访问，根因仍待其当前 ProblemCode、实际驱动/签名/服务和 IP 状态。问题保持待处理，不在正常机上替换驱动或修改系统安全设置。

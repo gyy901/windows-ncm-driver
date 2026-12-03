@@ -75,3 +75,5 @@ python3 -m unittest discover -s tests -p 'test_*.py' -v
 2026-12-03 最新双目标回归已通过运行 [47030315604](https://github.com/gyy901/windows-ncm-driver/actions/runs/47030315604)，两目标的编译/安装卸载/OSS 下载均通过，详情见上述 22H2 记录。
 
 2026-12-03 真机适配新增 [BeeOne USB 与匹配验证](BeeOne真机USB与匹配验证.md)：Mac 实测描述符/DHCP/ping、精确 REV 绑定策略和 Windows PnP/错误码采集方法。Windows 真机绑定成功前保持待验收。
+
+真实 Windows 基准：[Windows 正常机 NCM 对照验证](Windows正常机NCM对照验证.md)，2004/19041.1 的微软 UsbNcm 已实际启动并通信；不等同自编译包或故障机验收。
