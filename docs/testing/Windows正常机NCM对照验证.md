@@ -59,3 +59,7 @@ Microsoft 将 0xC0000719 定义为 STATUS_CONTEXT_MISMATCH（上下文不匹配�
 用户确认暂时只能访问正常机。本轮对照已经完成。故障机可访问后，优先比较当前 OS build、HardwareIds/CompatibleIds、ProblemCode、实际 INF/节/服务、SYS 路径与签名、服务启动状态和网卡/IP。若设备状态正常再排查地址与链路；若未启动则读取该实例对应的 SetupAPI/Kernel-PnP 最新失败记录。保持正常机现有配置。
 
 参考：[当前问题代码](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/devpkey-device-problemcode)、[Get-PnpDeviceProperty](https://learn.microsoft.com/en-us/powershell/module/pnpdevice/get-pnpdeviceproperty)、[NTSTATUS](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55)。
+
+## 2026-12-04 用户反馈补充
+
+用户确认此前的安装关联问题通过设备管理器手动选取 Microsoft → UsbNcm Host Device 解决。成功路径与本记录的微软驱动身份一致，但本次没有提供故障机安装后的系统 build、ProblemCode、联网或插拔证据；上文已实测的通信结果仍仅属于正常机。完整操作与自动化分析见 [新指南](../BeeOne手动关联微软NCM驱动与EXE自动化分析.md)。

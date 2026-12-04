@@ -17,6 +17,8 @@ Windows EXE 安装程序及 OSS 分发已通过运行 46576287905 验收：管�
 
 2026-12-03 UU 正常机直接验证：Windows 10 Pro 2004/19041.1、BeeOne 0525/A4A1/0601（无 MI），微软签名有效的 usbncm.inf/UsbNcm.sys 服务 Running、ProblemCode=0，网卡 Up、192.168.77.2 到设备 .1 ping 三次全通。这是微软驱动的对照，不能当作项目 UsbNcmSample 实机验收；故障机暂不可访问，根因尚未确认，按正常机对照路线继续排查，不凭迁移历史错误或精确 ID 缺项定因。
 
+2026-12-04 用户确认解决路径：设备管理器 → 更新驱动 → 浏览本机 → 从可用列表选取 → 网络适配器 → Microsoft → UsbNcm Host Device，安装关联成功。操作与 EXE 分析已记录，建议原生 x64 SetupAPI/NewDev 关联本机现有微软驱动；仅分析，自动关联 EXE 尚未实现，现有参考测试包未替换。故障机安装后 ProblemCode、联网/插拔和具体 build 仍待补充，不将此反馈算作自编译 SYS 实机验收。
+
 ## 项目目录说明
 
 - docs/（文档目录，包含项目的各种参考信息）

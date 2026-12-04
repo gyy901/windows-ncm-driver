@@ -20,3 +20,5 @@ CI 使用 [`test_installer.ps1`](../scripts/test_installer.ps1) 实际执行无�
 安装器目标由 `scripts/windows-targets.json` 提供，统一模板经 `build_installer.ps1 -Target 2004|22h2` 编译。22H2 EXE 最低 build 19045，独立 AppId 与默认 `BeeOne NCM Test Driver 22H2` 目录；2004 保留原 AppId/目录。中文标题与测试说明包含具体目标，通知模板在 build 目录生成，不修改源码模板。状态文件记录 target/最低 build；后端安装前再次检查系统门槛并拒绝跨目标状态。二者已按实测单 NCM 功能加入 0525/A4A1/0601 的精确 REV 匹配；Windows 真机加载和联网仍待验证。
 
 当前适配安装器版本 1.0.1，manifest 与安装状态记录 `beeone_match_policy`。匹配仅覆盖实测固件，不因安装程序完成就把 `hardware_binding_verified` 改为 true。
+
+2026-12-04 用户确认手动选择本机 Microsoft/UsbNcm Host Device 可解决关联；未来系统驱动关联工具仅完成分析，尚未接入本目录安装器。现有 1.0.1 仍为自编译参考测试驱动路径，不应被描述为手工成功流程的自动化版本。

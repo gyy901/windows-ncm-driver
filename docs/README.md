@@ -23,3 +23,5 @@ Windows EXE 安装程序已通过真实安装、重复安装、卸载、预存�
 真机适配：[BeeOne 真机 USB 与匹配验证](testing/BeeOne真机USB与匹配验证.md)，含 Windows 设备 ID 采集与验收方法。
 
 Windows 真机基准：[正常机 NCM 对照验证](testing/Windows正常机NCM对照验证.md)。
+
+已成功的手动安装路径与工具分析：[BeeOne 关联微软 NCM 驱动](BeeOne手动关联微软NCM驱动与EXE自动化分析.md)。

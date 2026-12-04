@@ -58,3 +58,12 @@ CI 单独检出 [release_2004](https://github.com/microsoft/NCM-Driver-for-Windo
 - [Inf2Cat 文档快照](inf2cat.md)：2026-12-03 下载自 MicrosoftDocs/windows-driver-docs staging，[官方页面](https://learn.microsoft.com/en-us/windows-hardware/drivers/devtest/inf2cat)。微软将 Windows 10 2004/20H2/21H1/21H2/22H2 x64 统一列为 `10_VB_X64`；Windows 11 22H2 为不同的 `10_NI_X64`。
 
 - [标准 USB 标识快照](standard-usb-identifiers.md)、[复合父设备枚举快照](enumeration-of-the-composite-parent-device.md)：2026-12-03 下载自 MicrosoftDocs/windows-driver-docs staging，分别对应 [官方 USB 标识](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/standard-usb-identifiers)、[官方复合枚举规则](https://learn.microsoft.com/en-us/windows-hardware/drivers/usbcon/enumeration-of-the-composite-parent-device)。用于由实测 02/00/00 设备、唯一 NCM 功能判断整设备绑定，并推导 VID/PID/REV 标识；不冒充 Windows 直接观测。
+
+## 微软 NCM 显式关联接口
+
+2026-12-04 为自动关联 EXE 可行性分析保存 MicrosoftDocs/sdk-api `docs` 分支原始快照：
+
+- [DiInstallDevice](diinstalldevice.md)：[官方页面](https://learn.microsoft.com/en-us/windows/win32/api/newdev/nf-newdev-diinstalldevice)，对指定在场设备安装指定的既有驱动，包含管理员、WOW64 与重启约束。
+- [SetupDiBuildDriverInfoList](setupdibuilddriverinfolist.md)：[官方页面](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdibuilddriverinfolist)，区分类别与兼容驱动列表，可限定 INF。
+
+仅为设计依据，尚未实现或验证自动关联工具。选择节点、设备信息集合与安装调用须按接口约束保持一致。
